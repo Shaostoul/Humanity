@@ -415,6 +415,9 @@ list. We want to fill out the homeships. We should also add an AMA channel."
 - **Where the code is.** The desktop: `src/gui/pages/chat/headings.rs`. The website:
   `web/shared/room-headings.js` (the chat, and the visitors' `/chat/read`).
 
+**A room busier than anybody can read** (2027-01-01) sends everybody as many lines as one can follow and says how many more there were; who is named or
+answered always gets theirs, and the room keeps all: [flood-defense.md](flood-defense.md) section 27.
+
 **Not built: an organization for each place.** An organization would hold votes and members for a
 ring or a town (`docs/design/organisations.md`); the room comes first, and who lives where is shown to nobody:
 a place's page may give counts, never names.

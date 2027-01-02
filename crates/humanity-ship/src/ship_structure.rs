@@ -1029,6 +1029,8 @@ pub struct PlotArrival {
 pub struct ShipPlots {
     pub ship_id: String,
     pub ship_hash: String,
+    /// The fingerprint of its walls and doors (same_ship.rs).
+    pub built_hash: String,
     pub plots: Vec<PlotArrival>,
     pub guest_spawn: Option<Vec3>,
     /// The spots newcomers without a home aboard arrive on, each a free one (arrivals.rs). None for a ship built by
@@ -1138,6 +1140,7 @@ impl ShipPlots {
         let mut plots = ShipPlots {
             ship_id: ship.id.clone(),
             ship_hash: ship.ship_hash(),
+            built_hash: ship.built_hash(),
             plots,
             guest_spawn: ship.guest_spawn(),
             door_zones,
@@ -1255,7 +1258,7 @@ impl PlotArrival {
 
 /// FNV-1a, 64 bits: a small, fixed, platform-independent hash for "is this the same ship file?"
 /// (not a security check: a relay that lied about its ship only fools its own players).
-fn fnv1a64(bytes: &[u8]) -> u64 {
+pub(crate) fn fnv1a64(bytes: &[u8]) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in bytes {
         h ^= *b as u64;
@@ -2163,16 +2166,6 @@ impl ShipStructure {
         Some(spawn_at(c.origin, c.body.spawn.unwrap_or_else(|| plot_middle((c.body.width, 0.0, c.body.depth)))))
     }
 
-    /// A short fingerprint of the ship FILE (the shared ship, never anyone's home): 16 hex digits
-    /// of FNV-1a over its compact RON. The relay sends it in `game_welcome` and the game compares
-    /// its own, because positions only agree when everyone has the same ship (increment 1b). It
-    /// is taken from the parsed file, so comments and number formatting do not change it, and
-    /// from `ship_file()`, so an assembled ship and the file it came from give the same value.
-    pub fn ship_hash(&self) -> String {
-        let text = ron::ser::to_string(&self.ship_file()).unwrap_or_default();
-        format!("{:016x}", fnv1a64(text.as_bytes()))
-    }
-
     /// The zone a machine row of zone `zone_id` stands in, as the placer finds it
     /// (`machines::resolve_zone_rect`: the named zone, else "home", else the first zone): the editor
     /// shows a machine by its `to_ship` and writes one back by its `offset_of`. None on a ship with no
@@ -2547,19 +2540,35 @@ impl ShipStructure {
     pub fn standing_from(&self, at: (f32, f32)) -> Vec<&Plot> {
         let all: Vec<&Plot> = self.neighbour_plots().collect();
         let Some(few) = self.stand else { return all };
-        let shared: Vec<bool> = all.iter().map(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-        let mut stands = vec![false; all.len()];
-        for (of, few) in [(false, few.homes), (true, few.shared)] {
-            let mut near: Vec<(f32, usize)> = all.iter().enumerate().filter(|(i, _)| shared[*i] == of).map(|(i, p)| (self.off_plot(p, at), i)).collect();
-            // The few nearest, whatever their order, two as near by the ship's.
-            if few < near.len() {
-                near.select_nth_unstable_by(few, |a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-                near.truncate(few);
+        // Nearest first, two as near by the ship's order. Which kind a plot is stands in its name alone, and every picture asks this
+        // (engine/plot_copies.rs): so only the names of the nearest are read, as many as it takes, not those of the whole ring.
+        let mut near: Vec<(f32, usize)> = all.iter().enumerate().map(|(i, p)| (self.off_plot(p, at), i)).collect();
+        let order = |a: &(f32, usize), b: &(f32, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+        let (mut homes, mut shared) = (few.homes, few.shared);
+        let (mut from, mut some) = (0, 4 * (few.homes + few.shared) + 1);
+        let mut stands: Vec<usize> = Vec::new();
+        while homes + shared > 0 && from < near.len() {
+            let to = (from + some).min(near.len());
+            if to < near.len() {
+                near[from..].select_nth_unstable_by(to - from, order);
             }
-            near.iter().for_each(|&(_, i)| stands[i] = true);
+            near[from..to].sort_unstable_by(order);
+            for &(_, i) in &near[from..to] {
+                let left = if crate::ring_plots::shared_cell_plot(&all[i].id).is_some() { &mut shared } else { &mut homes };
+                if *left > 0 {
+                    *left -= 1;
+                    stands.push(i);
+                }
+            }
+            (from, some) = (to, some * 4);
         }
         // An open one stands however far, and one of the few does not stand for two.
-        all.into_iter().zip(stands).filter_map(|(p, stands)| (stands || self.open.plots.contains(&p.id)).then_some(p)).collect()
+        if !self.open.plots.is_empty() {
+            stands.extend(all.iter().enumerate().filter(|(_, p)| self.open.plots.contains(&p.id)).map(|(i, _)| i));
+        }
+        stands.sort_unstable();
+        stands.dedup();
+        stands.into_iter().map(|i| all[i]).collect()
     }
 
     /// The plots something stands on in this game: your own home's, and `standing_neighbours`.
@@ -4099,10 +4108,11 @@ mod tests {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
         // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and what the grid shares among
-        // them: four parks and two commons (more of all with more columns open).
+        // them: four parks and two commons, and twelve cells of meadow with nothing built on them yet (more of all with more
+        // columns open).
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
         assert!(homes.len() >= 106, "{} homes", homes.len());
-        assert_eq!(ship.plots.iter().filter_map(|p| crate::ring_plots::shared_cell_plot(&p.id)).filter(|(_, cell)| cell.out < 2).count(), 6, "four parks and two commons");
+        assert_eq!(ship.plots.iter().filter_map(|p| crate::ring_plots::shared_cell_plot(&p.id)).filter(|(_, cell)| cell.out < 2).count(), 18, "four parks, two commons and twelve meadows");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -4533,7 +4543,9 @@ mod plot_handout_tests {
         }
         // Reformatting the text (comments gone, pretty printing) is the same ship.
         let reprinted = ron::ser::to_string_pretty(&file, ron::ser::PrettyConfig::default()).unwrap();
-        let reparsed: ShipStructure = ron::from_str(&reprinted).unwrap();
+        let mut reparsed: ShipStructure = ron::from_str(&reprinted).unwrap();
+        // The floor and the lowest floor come with the ring, never from a text.
+        (reparsed.floor, reparsed.lowest) = (file.floor, file.lowest.clone());
         assert_eq!(reparsed.ship_hash(), h);
         // The game's rebuild normalises every corner (engine/home_meshes.rs rebuild_homestead),
         // and a rejoin's welcome is checked against the ship after that: the shipped corners are
@@ -4679,11 +4691,13 @@ mod storey_fields_tests {
             // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d). Then its last fences came down, strips in
             // the ground on the plot's line and between garden and grass (no fences between homes, 2026-12-31; they were
             // dcc8a520ffd2946a and eb1c1f110b4bdbc4). Then its side door onto the greenhouse became a sliding one (the doors plan,
-            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then a home no longer wrote its two empty lists of
-            // rails, which are roads of a kind now (ship-network.md step 1a, 2027-01-01; they were df65c352e4b5ee48 and
-            // 2d51f7a18d5e88cc).
-            "534973867a6815c1",
-            "8674f26cf4ce3913",
+            // 2026-12-31; they were 0afef8b06e6b4cd1 and 7ebe6de28b862c1d). Then the hens' run had a garden gate and its fences
+            // were of boards, and a home no longer wrote its two empty lists of rails, which are roads of a kind now
+            // (ship-network.md step 1a, both 2027-01-01; they were df65c352e4b5ee48 and 2d51f7a18d5e88cc). Then the doorway of its
+            // command center stood open, where a door nobody could open had been (2027-01-01; they were a2bbc9078055fdd4 and
+            // e6f551b934c060a2).
+            "f5c5afd252939f6b",
+            "ba4887b2b575b0f7",
         ];
         let moved: Vec<String> = now
             .iter()

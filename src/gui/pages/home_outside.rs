@@ -192,7 +192,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     picked = Some((choice, p));
                 }
             }
-            if (fenced || !picks.is_empty()) && widgets::touch::small_button(ui, t("home_outside.reset")).hint("home_outside.reset_hint").clicked() {
+            if (fenced || picks != built.body.finishes) && widgets::touch::small_button(ui, t("home_outside.reset")).hint("home_outside.reset_hint").clicked() {
                 undo = true;
             }
             if let Some(shared) = &shared {
@@ -223,13 +223,14 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let home = ship.home_zone_index();
     let Some(zone) = ship.zones.get_mut(home) else { return };
     if undo {
-        zone.body.finishes.retain(|choice, _| choice == DESIGN_CHOICE);
+        let house = zone.body.finishes.remove_entry(DESIGN_CHOICE);
+        zone.body.finishes = built.body.finishes.iter().map(|(c, p)| (c.clone(), p.clone())).chain(house).collect();
     }
     if let Some(fenced) = fence {
         zone.body.put_fence(fenced);
     }
     if let Some((choice, pick)) = picked {
-        match pick {
+        match pick.or_else(|| built.body.finishes.get(choice).cloned()) {
             Some(id) => zone.body.finishes.insert(choice.to_string(), id),
             None => zone.body.finishes.remove(choice),
         };

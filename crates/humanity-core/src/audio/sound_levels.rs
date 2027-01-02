@@ -1,4 +1,4 @@
-//! The person's own level for each sound the game ships: Settings > Audio > "Sound levels"
+//! The person's own level for each sound the game ships: Settings > Sound > "Sound levels"
 //! (2026-11-06; docs/design/loudness.md, "Sound levels").
 //!
 //! The operator, 2026-11-06, told that "Even out loudness" made the button click about 9 dB louder

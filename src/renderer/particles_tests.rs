@@ -11,7 +11,7 @@ fn shipped() -> ParticleSystem {
 }
 
 fn scene(home: (Quat, Vec3), measured: Option<EmitterId>) -> Scene<'static> {
-    Scene { frames: Frames::flat(home), eye: Vec3::ZERO, look: Vec3::Z, lamps: &[], sky: [1.0; 3], exposure: 1.0, measured: measured.into_iter().collect() }
+    Scene { frames: Frames::flat(home), eye: Vec3::ZERO, look: Vec3::Z, lamps: &[], street: None, sky: [1.0; 3], exposure: 1.0, measured: measured.into_iter().collect() }
 }
 
 /// Let time pass in frames of a sixtieth, telling the card each time: how many were born in all.
@@ -53,6 +53,36 @@ fn an_effect_on_the_home_stays_on_the_home() {
     assert_eq!(ps.emitters.len(), 1, "the leaves are gone, the flame is not");
     assert!(ps.emitter_by_type_mut("fire").is_none(), "a started fire is not the ambient one");
     assert!(ps.get_mut(id).is_some());
+}
+
+/// SMOKE ON A STREET BY NIGHT HAS THE LIGHT OF ITS LAMPS (2027-01-01): they stand in no list, and the smoke round a ghost was black
+/// under them, with only its stars to be seen. What shines by itself is told nothing of them.
+/// Seen red 2027-01-01 with the street's light times 0.
+#[test]
+fn smoke_under_a_street_lamp_has_its_light() {
+    use crate::renderer::street_light::StreetLight;
+    let line = [3.0, 5.0, 20.0, 400.0];
+    let street = StreetLight {
+        lamps: [[1.0, 0.85, 0.6, 16.0], [0.0, -1.0, 0.0, 4.0], line, [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
+        axis: Vec3::Y * 2286.0,
+        along: Vec3::X,
+        floor_radius_m: 2286.0,
+        ends_m: [-1000.0, 1000.0],
+    };
+    let under = Vec3::new(3.0, 1.0, 5.0);
+    let lit = |street: Option<StreetLight>, emissive: f32| {
+        let mut ps = shipped();
+        let id = ps.start("fire", under, Space::Render);
+        ps.get_mut(id).unwrap().own = Some(EmitterDef { emissive, spawn_rate: 60.0, ..Default::default() });
+        ps.tick(0.5);
+        ps.prepare(&Scene { street, sky: [0.01; 3], exposure: 2.0, ..scene((Quat::IDENTITY, Vec3::ZERO), None) });
+        Vec3::from_slice(&ps.told().0[0].lit[..3])
+    };
+    let dark = lit(None, 0.0);
+    assert!((dark - Vec3::splat(0.02)).length() < 1e-6, "the sky's alone: {dark}");
+    let want = dark + street.at(under) * 2.0;
+    assert!(want.x > 2.0 * dark.x && (lit(Some(street), 0.0) - want).length() < 1e-5, "under a lamp {}, not {want}", lit(Some(street), 0.0));
+    assert_eq!(lit(Some(street), 1.0), lit(None, 1.0), "a flame has its own light");
 }
 
 /// WHAT IS ON THE GROUND TURNS WITH THE GROUND, falls to it and lies on it: rain on a planet keeps its

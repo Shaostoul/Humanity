@@ -61,6 +61,8 @@ Face them, press E (the Use key) and use the two buttons on their card.
 - **Report** sends the server the code. It knows whose it is, writes the report down with the person's key, and adds a first line of
   evidence of its own that says it was in the world. So the admins see who it was. Whoever reported is not told: the report they can
   see again names nobody they did not know.
+- **A visitor** ([flood-defense.md](flood-defense.md) section 15) is said to be one to everybody who sees them, whether the name is shown or
+  not. A moderator's buttons on their card (mute, send out, keep out) send the code too, so they work on somebody without a name.
 
 ## 4. What this does not hide
 

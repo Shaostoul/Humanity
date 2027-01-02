@@ -202,3 +202,13 @@ fn who_is_in_my_home_is_seen_there_only() {
     gs.homes.household.my_plot = None;
     assert!(in_my_home(&world, &gs).is_empty(), "a guest has no home here");
 }
+
+/// A visitor's knock is not passed on, so the crosshair names no key at a closed home and there is no gate to press at: until
+/// 2027-01-01 they read "You knocked." and then that it is not for visitors.
+#[test]
+fn a_visitor_is_offered_no_knock() {
+    let plot = || Some("r0-18-0".to_string());
+    assert_eq!(at_the_gate(plot(), false, "E"), (plot(), tf("home_door.knock", &[("key", &"E")])));
+    assert_eq!(at_the_gate(plot(), true, "E"), (None, t("home_door.visitors_cannot").to_string()));
+    assert_eq!(at_the_gate(None, true, "E"), (None, String::new()));
+}

@@ -15,21 +15,19 @@
 //! - directory listing (`privacy.directory` in the profile privacy
 //!   JSON — the existing member-directory opt-out)
 //!
-//! The first-connect modal (drawn globally from lib.rs) records the
-//! choice in AppConfig so it never re-asks; until a choice is made the
+//! Nobody new is asked (2027-01-01; a window over the page did until then,
+//! before their first word). Until a choice is made here the
 //! relay keeps new accounts presence-hidden (fail-private), and this page
 //! draws presence off until then, as the website does (BUG-240, 2026-11-03:
 //! it drew it on). The directory box is the server's copy, and a server
 //! lists a member who never chose, so it draws ticked then, truly.
 
-use egui::{Frame, RichText, CornerRadius, Stroke, Vec2};
-use humanity_core::i18n::{t, t_marked, tf};
+use humanity_core::i18n::{t, t_dyn, t_marked};
 use serde::Deserialize;
 
+use crate::gui::pages::settings::levels::{self, Level};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::Hint;
 use crate::gui::{widgets, GuiState};
-use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PrivacyTier {
@@ -112,26 +110,8 @@ fn tiers_kept(reuse: bool, loaded: bool) -> bool {
 
 fn ensure_tiers_loaded(state: &mut GuiState) {
     if !tiers_kept(humanity_core::reuse::enabled(), !state.profile.privacy_tiers_cache.is_empty()) {
-        let (default_id, tiers) = load_tiers();
-        // A last level the file no longer has (Spotlight, taken out 2026-11-03, BUG-238)
-        // pre-selects the default: picked, not applied, until the person presses the button.
-        let chosen = &state.prefs.settings.privacy_tier;
-        let known = tiers.iter().any(|t| &t.id == chosen);
-        state.profile.privacy_tiers_cache = tiers;
-        if state.profile.privacy_tier_selection.is_empty() {
-            state.profile.privacy_tier_selection = if known { chosen.clone() } else { default_id };
-        }
+        state.profile.privacy_tiers_cache = load_tiers().1;
     }
-}
-
-/// The words of the level last used (`settings.privacy_tier`), or None when none was chosen or
-/// the file no longer has it.
-fn current_tier_name(state: &GuiState) -> Option<&'static str> {
-    state
-        .profile.privacy_tiers_cache
-        .iter()
-        .find(|t| t.id == state.prefs.settings.privacy_tier)
-        .map(|t| humanity_core::i18n::t_dyn(&t.name))
 }
 
 /// Apply a tier: server-side presence flag + directory listing + local
@@ -158,138 +138,12 @@ pub fn apply_tier(state: &mut GuiState, tier_id: &str) {
     state.profile.profile_directory_listed = !tier.directory_unlisted;
     crate::gui::pages::own_profile::want_save(state);
     state.prefs.settings.online_status_visible = !tier.hide_presence;
-    // 3) Persist the choice so the first-connect prompt never re-asks.
+    // 3) Keep the choice: a server met later is told it.
     state.prefs.settings.privacy_tier = tier.id.clone();
-    state.profile.privacy_tier_selection = tier.id.clone();
     state.save_settings();
 }
 
-/// One selectable tier card. Returns true when clicked. Its words are keys (the levels' file).
-fn tier_card(ui: &mut egui::Ui, theme: &Theme, tier: &PrivacyTier, selected: bool) -> bool {
-    let width = ui.available_width();
-    let resp = Frame::NONE
-        .fill(if selected { theme.bg_panel() } else { theme.bg_card() })
-        .stroke(if selected {
-            Stroke::new(2.0_f32, theme.accent())
-        } else {
-            Stroke::new(1.0_f32, theme.border())
-        })
-        .corner_radius(CornerRadius::same(theme.border_radius as u8))
-        .inner_margin(theme.card_padding)
-        .show(ui, |ui| {
-            ui.set_min_width(width - theme.card_padding as f32 * 2.0);
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(humanity_core::i18n::t_dyn(&tier.name))
-                        .size(theme.font_size_body)
-                        .color(theme.text_primary())
-                        .strong(),
-                );
-                ui.label(
-                    RichText::new(humanity_core::i18n::t_dyn(&tier.tagline))
-                        .size(theme.font_size_small)
-                        .color(theme.text_secondary()),
-                );
-            });
-            ui.label(
-                RichText::new(humanity_core::i18n::t_dyn(&tier.description))
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-        })
-        .response;
-    let clicked = ui
-        .interact(resp.rect, ui.scope_id().with(&tier.id), egui::Sense::click())
-        .hint("privacy.tier_card_hint")
-        .clicked();
-    if clicked {
-        return true;
-    }
-    false
-}
-
-/// The shared tier chooser body (modal + Settings section reuse it).
-/// Returns Some(tier_id) when the user clicked Apply.
-fn draw_tier_chooser(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    state: &mut GuiState,
-    apply_label: &str,
-    apply_hint: &'static str,
-) -> Option<String> {
-    ensure_tiers_loaded(state);
-    let tiers = state.profile.privacy_tiers_cache.clone();
-    let mut selection = state.profile.privacy_tier_selection.clone();
-    for tier in &tiers {
-        if tier_card(ui, theme, tier, selection == tier.id) {
-            selection = tier.id.clone();
-        }
-        ui.add_space(theme.spacing_xs);
-    }
-    state.profile.privacy_tier_selection = selection.clone();
-    ui.add_space(theme.spacing_sm);
-    let mut applied = None;
-    ui.horizontal(|ui| {
-        if widgets::Button::primary(apply_label).hint(apply_hint).show(ui, theme) {
-            applied = Some(selection);
-        }
-    });
-    applied
-}
-
-/// The first-connect chooser (2026-08-23), drawn every frame from engine/frame_ui_run.rs over any
-/// page: asked ONCE per identity, the first time a connection is identified with no level ever
-/// chosen. Default selection = maximum privacy; the relay keeps the account presence-hidden until
-/// a choice lands (fail-private).
-pub fn first_connect_prompt(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if state.chat.ws_identified && state.prefs.settings.privacy_tier.is_empty() && !state.profile.privacy_tier_prompt_open {
-        state.profile.privacy_tier_prompt_open = true;
-    }
-    if state.profile.privacy_tier_prompt_open {
-        draw_privacy_tier_modal(ctx, theme, state);
-    }
-}
-
-/// First-connect modal: shown (through `first_connect_prompt`, over any page) the first time
-/// this identity is connected and no tier has ever been chosen.
-pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    if !state.profile.privacy_tier_prompt_open {
-        return;
-    }
-    let mut applied: Option<String> = None;
-    // A popup asking for a decision (gui/layers.rs): its shade covers the menus, and Back and Escape
-    // leave it alone (the page under it does not move) until a level is chosen.
-    let shade = crate::gui::layers::shade(ctx, egui::Id::unique("privacy_tier_modal"), crate::gui::layers::Close::Decide, Theme::c32(&theme.bg_modal));
-    let window = crate::gui::layers::window(ctx, egui::Id::unique("privacy_tier_modal"), t("privacy.modal_window"), crate::gui::layers::Layer::PopupWindow)
-        .collapsible(false)
-        .resizable(false)
-        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
-        .fixed_size(Vec2::new(460.0, 0.0))
-        .frame(Frame::window(&ctx.global_style()).fill(theme.bg_card()))
-        .show_fitted(ctx, |ui| {
-            ui.add_space(theme.spacing_sm);
-            ui.label(
-                RichText::new(t("privacy.modal_title"))
-                    .size(theme.font_size_heading)
-                    .color(theme.text_primary())
-                    .strong(),
-            );
-            // "Direct messages", not "your messages" (2026-11-03): channel posts are public
-            // (BUG-223), so the old "Your messages are end-to-end encrypted" overpromised.
-            widgets::glossary_words(ui, theme, t_marked("privacy.modal_intro"), theme.font_size_small, theme.text_secondary());
-            ui.add_space(theme.spacing_sm);
-            applied = draw_tier_chooser(ui, theme, state, t("privacy.modal_apply"), "privacy.modal_apply_hint");
-        });
-    if let Some(w) = window {
-        crate::gui::layers::seat(ctx, &shade, w.response.layer_id);
-    }
-    if let Some(tier_id) = applied {
-        apply_tier(state, &tier_id);
-        state.profile.privacy_tier_prompt_open = false;
-    }
-}
-
-/// Settings → Privacy section: the same chooser plus individual switches, then what every
+/// Settings → Privacy section: the level and the individual switches, then what every
 /// switch leaves visible.
 ///
 /// THE PAGE SAYS EXACTLY WHAT OTHERS CAN SEE (BUG-235, 2026-11-03). A "Profile Visible to
@@ -319,87 +173,65 @@ pub fn draw_privacy_tier_modal(ctx: &egui::Context, theme: &Theme, state: &mut G
 ///   in each app since the server's follows table went (2026-08-24).
 /// - channel posts: public in a channel open to Anyone (BUG-223, docs/design/chat-access.md).
 /// The website's Settings > Privacy says the same, from the same keys, and since BUG-237
-/// (2026-11-03) has the same level cards and both switches (web/pages/settings-privacy.js).
+/// (2026-11-03) has the same level and both switches (web/pages/settings-privacy.js).
 pub(crate) fn draw_privacy_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(
-        RichText::new(t("privacy.title"))
-            .size(theme.font_size_title)
-            .color(theme.text_primary()),
-    );
-    ui.add_space(theme.spacing_xs);
-    widgets::glossary_words(ui, theme, t_marked("privacy.intro"), theme.font_size_small, theme.text_muted());
-    ui.add_space(theme.spacing_md);
-    if let Some(tier_id) = draw_tier_chooser(ui, theme, state, t("privacy.apply_tier"), "privacy.apply_tier_hint") {
-        apply_tier(state, &tier_id);
-    }
-    // The level's own words, not its id ("Private", not "private"); the website shows the same.
-    if let Some(name) = current_tier_name(state) {
-        ui.add_space(theme.spacing_xs);
-        ui.label(
-            RichText::new(tf("privacy.current_tier", &[("tier", &name)]))
-                .size(theme.font_size_small)
-                .color(theme.text_secondary()),
-        );
-    }
-    ui.add_space(theme.spacing_md);
-    widgets::subsection_label(ui, theme, t("privacy.switches_title"));
-    widgets::body_hint(ui, theme, t("privacy.switches_intro"));
-    ui.add_space(theme.spacing_xs);
-    // Directory listing (same switch as the Profile page).
-    if ui
-        .checkbox(&mut state.profile.profile_directory_listed, t("privacy.directory_label"))
-        .hint("privacy.directory_hint")
-        .changed()
-    {
-        // The whole profile goes (own_profile.rs `pump`, with Step F's recovery-phrase guard;
-        // BUG-194: this sent the bio alone, and so wiped the picture and everything else).
-        crate::gui::pages::own_profile::want_save(state);
-    }
-    // How that save went, here where it was asked for (2026-11-28): "Saved", what it went without
-    // (a Profile box the server would refuse never takes this choice down with it), or refused.
-    crate::gui::pages::profile::draw_save_note(ui, theme, state);
-    // What it does, always shown (not a hover hint the hint mode can hide): this is the line a
-    // person reads to know what they are hidden from, and what they are not.
-    widgets::glossary_words(ui, theme, t_marked("privacy.directory_does"), theme.font_size_small, theme.text_muted());
-    ui.add_space(theme.spacing_sm);
-    // Presence: the SAME persisted switch the old Settings toggle showed,
-    // now actually ENFORCED server-side via privacy_update (before
-    // 2026-08-23 the toggle was written to config and read by nothing).
-    let mut visible_presence = state.prefs.settings.online_status_visible;
-    if ui
-        .checkbox(&mut visible_presence, t("privacy.presence_label"))
-        .hint("privacy.presence_does")
-        .changed()
-    {
-        state.prefs.settings.online_status_visible = visible_presence;
-        state.prefs.settings_dirty = true;
-        send_presence_flag(state);
-    }
-    widgets::body_hint(ui, theme, t("privacy.presence_does"));
-    ui.add_space(theme.spacing_md);
-    // How much of a message the DM list shows (2026-11-03, chat/dm_rows.rs): a preview can be read
-    // by anyone who can see the screen, so the choice sits with the privacy switches. The same
-    // choice is in the DMs header's cog.
-    widgets::subsection_label(ui, theme, t("chat.dm_preview_title"));
-    widgets::body_hint(ui, theme, t("chat.dm_preview_intro"));
-    ui.add_space(theme.spacing_xs);
-    if let Some(lines) = crate::gui::pages::chat::dm_rows::picker(ui, theme, state.prefs.settings.dm_preview_lines) {
-        state.prefs.settings.dm_preview_lines = lines;
-        state.prefs.settings_dirty = true;
-    }
-    ui.add_space(theme.spacing_md);
-    widgets::subsection_label(ui, theme, t("privacy.seen_title"));
-    // Each key written out (not a loop over names) so tests/i18n_lint.rs checks every one exists.
-    for words in [
-        t_marked("privacy.seen_people"),
-        t_marked("privacy.seen_profile"),
-        t_marked("privacy.kept_for_friends"),
-        t_marked("privacy.seen_posts"),
-        t_marked("privacy.seen_no_switch"),
-    ] {
-        widgets::glossary_words(ui, theme, words, theme.font_size_small, theme.text_secondary());
-        ui.add_space(theme.spacing_xs);
-    }
+    let hint = state.prefs.settings.hint_display;
+    widgets::card_titled(ui, theme, hint, t("privacy.switches_heading"), "", |ui| {
+        // A level sets the two switches under it, at once. The one that says what they say now is lit; none, when the
+        // person set them to something no level says.
+        ensure_tiers_loaded(state);
+        let tiers = state.profile.privacy_tiers_cache.clone();
+        let (seen, listed) = (state.prefs.settings.online_status_visible, state.profile.profile_directory_listed);
+        let now = tiers.iter().find(|x| x.hide_presence != seen && x.directory_unlisted != listed).map_or("", |x| x.id.as_str());
+        let words = |x: &PrivacyTier| humanity_core::i18n::sentences(&[t_dyn(&x.tagline), t_dyn(&x.description)]);
+        let all: Vec<Level> = tiers.iter().map(|x| Level::new(x.id.as_str(), t_dyn(&x.name), words(x))).collect();
+        if let Some(to) = levels::pick(ui, theme, "privacy_level", t("privacy.level"), "privacy.level_hint", &all, now) {
+            apply_tier(state, &to);
+        }
+        widgets::setting_more::show(ui, theme, hint, t("privacy.switches_intro"), None, |ui| {
+            levels::each(ui, theme, &all, now);
+            widgets::glossary_words(ui, theme, t_marked("privacy.intro"), theme.font_size_small, theme.text_secondary());
+        });
+        // Directory listing (same switch as the Profile page).
+        if widgets::with_hint(ui, "privacy.directory_hint", |ui| widgets::toggle(ui, theme, t("privacy.directory_label"), &mut state.profile.profile_directory_listed)) {
+            // The whole profile goes (own_profile.rs `pump`, with Step F's recovery-phrase guard;
+            // BUG-194: this sent the bio alone, and so wiped the picture and everything else).
+            crate::gui::pages::own_profile::want_save(state);
+        }
+        // What it does: what a person is hidden from, and what they are not.
+        widgets::setting_hint_marked(ui, theme, hint, "privacy.directory_does");
+        // How that save went, here where it was asked for (2026-11-28): "Saved", what it went without
+        // (a Profile box the server would refuse never takes this choice down with it), or refused.
+        crate::gui::pages::profile::draw_save_note(ui, theme, state);
+        // Presence: the SAME persisted switch the old Settings toggle showed,
+        // now actually ENFORCED server-side via privacy_update (before
+        // 2026-08-23 the toggle was written to config and read by nothing).
+        if widgets::with_hint(ui, "privacy.presence_does", |ui| widgets::toggle(ui, theme, t("privacy.presence_label"), &mut state.prefs.settings.online_status_visible)) {
+            state.prefs.settings_dirty = true;
+            send_presence_flag(state);
+        }
+        widgets::setting_hint(ui, theme, hint, t("privacy.presence_does"));
+        // How much of a message the DM list shows (2026-11-03, chat/dm_rows.rs): a preview can be read
+        // by anyone who can see the screen, so the choice sits with the privacy switches. The same
+        // choice is in the DMs header's cog.
+        if let Some(lines) = crate::gui::pages::chat::dm_rows::line(ui, theme, hint, state.prefs.settings.dm_preview_lines) {
+            state.prefs.settings.dm_preview_lines = lines;
+            state.prefs.settings_dirty = true;
+        }
+    });
+    crate::gui::pages::settings::folded(ui, theme, state, "privacy_seen", t("privacy.seen_title"), t("privacy.seen_says"), |ui, _| {
+        // Each key written out (not a loop over names) so tests/i18n_lint.rs checks every one exists.
+        for words in [
+            t_marked("privacy.seen_people"),
+            t_marked("privacy.seen_profile"),
+            t_marked("privacy.kept_for_friends"),
+            t_marked("privacy.seen_posts"),
+            t_marked("privacy.seen_no_switch"),
+        ] {
+            widgets::glossary_words(ui, theme, words, theme.font_size_small, theme.text_secondary());
+            ui.add_space(theme.spacing_xs);
+        }
+    });
 }
 
 /// Push the presence flag to the connected relay (hide = NOT visible).
@@ -417,10 +249,63 @@ pub(crate) fn send_presence_flag(state: &GuiState) {
 mod tests {
     use super::*;
 
+    /// THE LEVELS FIT A PHONE AND A SMALL WINDOW (BUG-940), with each setting's words behind its ? and with all of them shown: every
+    /// word and every bordered box ends inside the part of the page that shows, and with the words shown each level says what it is.
+    /// (Until 2027-01-01 the levels were three cards, each drawn its border's width too wide, so a small screen cut its right edge off.)
+    #[test]
+    fn the_levels_are_not_cut_off_in_a_small_window() {
+        /// Each text (its words and place) and each bordered box (no words, its outer edge).
+        fn walk(shape: &egui::Shape, f: &mut impl FnMut(Option<&str>, egui::Rect)) {
+            match shape {
+                egui::Shape::Text(t) => f(Some(t.galley.text()), t.galley.rect.translate(t.pos.to_vec2())),
+                egui::Shape::Rect(r) if r.stroke.width > 0.0 => f(None, r.visual_bounding_rect()),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, f)),
+                _ => {}
+            }
+        }
+        use crate::gui::HintDisplay::{Always, Asked};
+        let theme = crate::gui::theme::load_theme();
+        for (wide, mode) in [412.0, 360.0, 640.0].into_iter().flat_map(|w| [(w, Asked), (w, Always)]) {
+            let size = egui::vec2(wide, 2400.0);
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            theme.apply_to_egui(&ctx);
+            let mut state = GuiState::default();
+            state.prefs.settings.hint_display = mode;
+            let mut frame = || {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+                ctx.run_pass(input, |ctx| {
+                    ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_privacy_content(ui, &theme, &mut state)));
+                })
+            };
+            frame();
+            let out = frame();
+            let edge = size.x - 8.0;
+            let (mut words, mut boxes) = (Vec::new(), 0);
+            for cs in &out.shapes {
+                walk(&cs.shape, &mut |text, rect| {
+                    assert!(rect.right() <= edge + 0.5, "{wide} wide, {mode:?}: {text:?} ends at {:.1}, the page shows up to {edge:.1}", rect.right());
+                    match text {
+                        Some(text) => words.push(text.to_string()),
+                        None => boxes += 1,
+                    }
+                });
+            }
+            let tiers = state.profile.privacy_tiers_cache.clone();
+            assert!(tiers.len() >= 3 && boxes > 0, "the three levels are read, and something has an edge");
+            let said = |key: &str| words.iter().any(|w| w.contains(humanity_core::i18n::t_dyn(key)));
+            assert!(tiers.iter().any(|tier| said(&tier.name)), "{wide} wide, {mode:?}: no level is named");
+            for tier in &tiers {
+                let all = [&tier.name, &tier.tagline, &tier.description].into_iter().all(|key| said(key));
+                assert_eq!(all, mode == Always, "{wide} wide, {mode:?}: what {} is", tier.id);
+            }
+        }
+    }
+
     /// One headless frame (no GPU) of Settings > Privacy, and whether each switch's box is drawn
-    /// ticked: (the directory, "Show others when I am online"). egui paints a ticked box's mark as
-    /// one open three-point line (egui widgets/checkbox.rs `Shape::line`) inside the box, which
-    /// stands just left of the label on its row; an unticked box has none. The pixels, not the
+    /// ticked: (the directory, "Show others when I am online"). A ticked box's mark is drawn as two
+    /// strokes (widgets/mod.rs `custom_checkbox`) inside the box, which stands right of its words on
+    /// their row; an unticked box has none. The pixels, not the
     /// field the box binds, so a box drawn from something else would be caught too.
     fn drawn_switches(state: &mut GuiState) -> (bool, bool) {
         let ctx = crate::gui::headless::context();
@@ -442,9 +327,7 @@ mod tests {
         fn visit(shape: &egui::Shape, marks: &mut Vec<egui::Rect>) {
             match shape {
                 egui::Shape::Vec(v) => v.iter().for_each(|s| visit(s, marks)),
-                egui::Shape::Path(p) if !p.closed && p.points.len() == 3 => {
-                    marks.push(egui::Rect::from_points(&p.points));
-                }
+                egui::Shape::LineSegment { points, .. } => marks.push(egui::Rect::from_points(points)),
                 _ => {}
             }
         }
@@ -455,7 +338,7 @@ mod tests {
                 .rect;
             marks.iter().any(|m| {
                 let row = label.y_range().expand(label.height() * 0.5);
-                row.contains(m.center().y) && m.max.x <= label.min.x + 1.0 && m.min.x >= label.min.x - 40.0
+                row.contains(m.center().y) && m.min.x >= label.max.x
             })
         };
         (ticked("privacy.directory_label"), ticked("privacy.presence_label"))
@@ -567,10 +450,6 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-#[path = "privacy_click_tests.rs"]
-mod click_tests;
 
 #[cfg(test)]
 mod reuse_switch_tests {

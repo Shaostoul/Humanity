@@ -553,6 +553,15 @@ out-of-atlas room always does). Measured 2026-11-13 at home-racks-noon, reuse on
 against off: gpu.room_probes 0.24 to 0.40 ms, cpu.room_probes 0.71 to 0.99 ms,
 and the room looks the same in the two captures.
 
+### When the light outside jumps (2027-01-01, `src/renderer/room_day.rs`)
+
+A probe takes over 3 % of what it sees at each of its turns, so a day that passes is followed calmly. From noon to midnight the light outside grows some
+hundred thousand times weaker, and that takes about 400 turns: 20 seconds in the room you stand in, minutes in one you look into. A bed, a loaded save, a
+picture tour and a walk back in after hours away jump like that, and the eye, open for the night, showed what was left of the day as glow (BUG-962).
+Now `Day` follows the light outside as slowly as the probes do. Once what comes in is four times brighter or darker than what they hold, or the Sun's
+way has turned by 0.15 radians within one picture, the rooms forget for that one picture what the reuse switch makes them forget in every one: each begins
+with the color its own lamps and windows give it now, and the pictures its shiny things mirror are drawn again. Written and reckoned, not yet seen in the game.
+
 ### The neighbours' rooms: ambient-only rooms and unlit lamps (2026-11-14)
 
 Row Street's open green (deleted with the draft homes on 2026-12-11) showed what a
@@ -595,6 +604,17 @@ real ship, `a_pixel_tests_the_few_rooms_that_can_hold_it`. The grid is worked ou
 the rooms change (128 KB, sent once), and on every frame with the reuse switch off.
 The plot rows and the sorting by the eye's place, done every frame, went with it, so
 two boxes that overlap now pick the same way from everywhere.
+
+### A room on another plate of the ring (2026-12-25)
+
+A ring's floor is laid in flat plates, each turned a little to the next, and a room on another plate than
+the eye's is drawn turned with it. The table's boxes stay square to the axes and are only moved, which is a
+hand's breadth off at the ends of a room two plates on and over a metre at those of the mall's arcade from
+150 m. `renderer/room_turn.rs` works out each room's turn from two of its places each frame. Its lamps are
+asked, and sent to `cs_ambient`, as they hang in the room's own box, so its colour is the one you would see
+standing on its plate; a box whose ends pass the pick's reach (0.65 m) is made that much taller, so no floor
+or ceiling falls out of its room. All of it is processor work, a few turns a room; a pixel's cost is the same.
+Held by `a_room_on_another_plate_keeps_its_lamps_and_its_corners` on the shipped town centre and mall.
 
 ### Windows and doorways (2026-12-23)
 

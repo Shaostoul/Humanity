@@ -93,10 +93,11 @@ rm -f "$DST/game-market.html" "$DST/pages/market-trades.js" "$DST/pages/trading.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 # Ops draws the admin map itself since 2026-12-21 (ops-app.js).
 rm -f "$DST/pages/ops-admin-map.js"
-# The Wallet page loads /shared/qrcode.js itself since 2026-12-22 (BUG-636).
-rm -f "$DST/pages/wallet-qrcode-loader.js"
 # The music page's buttons are the app's icon files since 2026-12-23 (shared/icons.js), as every icon is.
 rm -f "$DST/shared/transport-icons.js"
+# The crypto wallet left on 2027-01-01 (docs/design/wallet.md).
+rm -f "$DST/wallet.html" "$DST/wallet-guide.html" "$DST/pages/wallet-app.js" "$DST/pages/wallet-guide-app.js" "$DST/shared/wallet.js" "$DST/pages/wallet-qrcode-loader.js"
+rm -f "$DST/data/wallet/guide.json" "$DST/data/i18n/es/wallet/guide.json" "$DST/data/i18n/zh/wallet/guide.json"
 # The monthly funding figures became a server's books (2026-12-22, docs/design/money-page.md).
 rm -f "$DST/pages/donate-figures.js" "$DST/chat/chat-funding-admin.js"
 
@@ -196,7 +197,7 @@ fi
 web_data_files() {
   lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
   # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
-  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/gui/backgrounds data/gui/icons data/gui/pictures 'data/music/scores/*.mei' $lists
+  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/governance/pictures data/gui/backgrounds data/gui/icons data/gui/pictures 'data/music/scores/*.mei' $lists
 }
 web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents

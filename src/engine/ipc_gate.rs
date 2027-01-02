@@ -29,7 +29,7 @@
 //! adds its own environment switch to "portable" for the same reason.
 //!
 //! **Every request is gated, the ones that only read too.** A screenshot or a recording shows the
-//! person's pages as they are (their messages, the Wallet, the recovery phrase on its backup card),
+//! person's pages as they are (their messages, the recovery phrase on its backup card),
 //! `remote_players` names the other people near them and where, and a dropped file whose answer is
 //! written back into the same folder is a way to read the game from afar when that folder is
 //! shared. The dumps that reveal nothing (cloud map, door points) are dev tooling no person needs.

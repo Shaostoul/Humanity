@@ -46,6 +46,9 @@ pub(crate) struct CrowdWalk {
     /// The furniture's footprints and the machine rebuild count they were read at.
     furniture: Vec<Footprint>,
     furniture_stamp: Option<u64>,
+    /// From here on it is what stands along the streets near you, and which list of that it is (engine/set_out.rs),
+    /// with the goods lift near you (engine/goods.rs).
+    furniture_street: (usize, Option<(u64, Option<Vec3>)>),
     /// The chairs drawn off their placements when it was read (each id and offset).
     furniture_moved: Vec<(String, Vec3)>,
     /// How the walkers walk (data/crowd/walking.ron, read each time a crowd is made).
@@ -142,6 +145,17 @@ pub(crate) fn refresh_furniture(state: &mut EngineState) {
         walk.furniture = furniture;
         walk.furniture_stamp = Some(stamp);
         walk.furniture_moved = moved;
+        walk.furniture_street = (walk.furniture.len(), None);
+    }
+    let street = (crate::engine::set_out::number(state), crate::engine::goods::near(state));
+    let (from, had) = state.animation.walk.furniture_street;
+    if had != Some(street) {
+        let mut furniture = std::mem::take(&mut state.animation.walk.furniture);
+        furniture.truncate(from);
+        furniture.extend(crate::engine::set_out::footprints(state));
+        furniture.extend(crate::engine::goods::footprints(state));
+        let walk = &mut state.animation.walk;
+        (walk.furniture, walk.furniture_street) = (furniture, (from, Some(street)));
     }
 }
 

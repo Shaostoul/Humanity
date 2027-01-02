@@ -255,6 +255,8 @@ fn where_you_live_in_words() {
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
+    // With every setting's words in sight: where else to live is said behind the card's ?.
+    gs.prefs.settings.hint_display = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| crate::gui::pages::settings::draw_gameplay_content(ui, &theme, &mut gs));
     let want = ["Where you live", "In this world you live in a Homestead (just you).", elsewhere];
     assert_eq!(missing(&out, &want), Vec::<String>::new(), "Settings > Gameplay is missing these");
@@ -330,14 +332,36 @@ fn where_you_live_in_words() {
     click(&ctx, "Cottage", &mut |ui| {
         draw_choice(ui, &theme, &starts, false);
     });
-    assert_eq!(draft_choice(&starts), Choice { start: "cottage".into(), household: "solo".into() }, "an offered one can");
+    assert_eq!(draft_choice(&starts), Choice { start: "cottage".into(), household: "solo".into(), starts_on: None }, "an offered one can");
+
+    // ── The date the new world begins on (one calendar per world, docs/design/game-clock.md) ──
+    crate::gui::pages::calendar::set_today_for_tests(Some((2026, 12, 24)));
+    let begins = |typed: &str| {
+        DRAFT.with(|d| d.borrow_mut().begins = typed.to_string());
+        let out = frame(&ctx, Vec::new(), &mut |ui| {
+            draw_choice(ui, &theme, &starts, false);
+        });
+        (texts(&out), draft_choice(&starts).starts_on)
+    };
+    let june = humanity_core::civil_date::day_of_text("2027-06-30");
+    for (typed, day, said) in [
+        ("", None, "Your world begins today, 24 December 2026, in winter."),
+        ("2027-06-30", june, "Your world begins on 30 June 2027, in summer."),
+        ("30.6.2027", None, "That is not a date this can use. Write the year, the month and the day like 2026-12-24, from 1800 to 2200. Until then the world begins today."),
+        ("9999-01-01", None, "That is not a date this can use. Write the year, the month and the day like 2026-12-24, from 1800 to 2200. Until then the world begins today."),
+    ] {
+        let (shown, chosen) = begins(typed);
+        assert_eq!(chosen, day, "{typed:?}");
+        assert!(shown.iter().any(|t| t == said), "{typed:?}: {shown:?}");
+    }
+    crate::gui::pages::calendar::set_today_for_tests(None);
     reset_draft();
 
     // ── A server's home, over the made starts ──
     set_active_home(server_home("cottage"));
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_settings_section_with(ui, &theme, hint, &starts));
-    assert_eq!(missing(&out, &["Where you live", "In this world you live in a Cottage (just you)."]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["In this world you live in a Cottage (just you)."]), Vec::<String>::new());
     assert_eq!(
         present(&out, &["A family of three", "Just you", "Takes effect the next time you enter the world."]),
         Vec::<String>::new(),
@@ -383,7 +407,7 @@ fn where_you_live_in_words() {
             chosen = Some(c);
         }
     });
-    assert_eq!(chosen, Some(Choice { start: "cottage".into(), household: "solo".into() }), "Choose on the Cottage chooses it");
+    assert_eq!(chosen, Some(Choice { start: "cottage".into(), household: "solo".into(), starts_on: None }), "Choose on the Cottage chooses it");
     // The Homestead's Choose (the second) is disabled: none is free.
     let out = frame(&ctx, Vec::new(), &mut |ui| {
         draw_server(ui, &theme, &starts, Some(&guest), false);
@@ -411,7 +435,7 @@ fn where_you_live_in_words() {
     click(&ctx, "A family of three", &mut |ui| draw_open(ui, &mut chosen));
     let out = frame(&ctx, Vec::new(), &mut |ui| draw_open(ui, &mut chosen));
     click_at(&ctx, nth_center(&out, "Choose", 1), &mut |ui| draw_open(ui, &mut chosen));
-    assert_eq!(chosen, Some(Choice { start: "homestead".into(), household: "family".into() }), "a homestead for a family");
+    assert_eq!(chosen, Some(Choice { start: "homestead".into(), household: "family".into(), starts_on: None }), "a homestead for a family");
     reset_draft();
 
     // A refusal says the server's own sentence.
@@ -503,7 +527,7 @@ fn the_household_choice_is_the_saves() {
     let file = data.join(humanity_ship::starts::STARTS_FILE);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, ron::ser::to_string_pretty(&starts, ron::ser::PrettyConfig::default()).unwrap()).unwrap();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     set_active_home(offline_homestead());
     let mut gs = GuiState::default();
     let config_before = serde_json::to_value(AppConfig::from_gui_state(&gs)).expect("AppConfig serializes");
@@ -595,7 +619,7 @@ fn a_home_taken_waits_for_you() {
 fn no_tier_word_on_the_choice() {
     let starts = made_starts();
     let (ctx, theme) = ctx_and_theme();
-    let hint = crate::gui::HintDisplay::Full;
+    let hint = crate::gui::HintDisplay::Always;
     let guest = guest_answer(&starts);
     let held = held_answer(&starts);
     let refused = HomeAnswer {

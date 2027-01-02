@@ -150,15 +150,13 @@
 // joins, and its welcome only confirm it (reboot_* ids).
 //
 // THE GUEST (--order guest; the increment 2 review, finding 2: no rig run had a
-// guest in it, though the thirteenth person to join any server running the
-// shipped ship is one). The plots walker and a second identity take the first
-// two plots and stay, walking at home; households (second-player.js, each from
-// an address of its own) take the rest one after another and step out again,
-// until one is given none; the game comes in after them all. Judged under guest_* ids
+// guest in it). The plots walker and a second identity take the first
+// two plots and stay, walking at home; the game comes in after them and picks no home,
+// as everybody does until they pick one (2026-12-28). Judged under guest_* ids
 // (scripts/lib/copresence-judge.js judgeGuest): its welcome is a guest's and its
 // home is put away, a notice on screen tells it so in the guest's own sentence
 // (engine/home_plot.rs GUEST_ARRIVAL), none of the home's things (hologram, animals,
-// plants, built pieces, vehicles) stands on a plot, it stands in the Commons and
+// plants, built pieces, vehicles) stands on a plot, it stands in the first town's square and
 // its Respawn point is there; B opens no build editor and says why (the probe's
 // notices); walked through the ship as far as the walker at home still sees it, it wakes after Respawn in
 // General Services, at the ship's public respawner, where the relay spawns it; stepping out brings the home back onto the
@@ -242,7 +240,7 @@
 // the relay refused it as another ship. The autopilot creates the identity as
 // it enters, so its socket identifies after the world loads and that race
 // never runs. So --entry menu connects first (the autopilot's "enter": false),
-// waits for the handshake, answers the first-run privacy window, and presses
+// waits for the handshake, checks that nothing is asked of a new person, and presses
 // the menu's own Enter World button; --entry autopilot is the all-in-one entry.
 // By default game-first comes in from the menu and walker-first by autopilot,
 // so a --plots run covers both paths. The judge's entered_from_menu_after_identify
@@ -492,9 +490,6 @@ const WALKER_LOOK = "0.15,0.75,0.85";
 const WALKER_SEED = "verify-copresence-walker";
 // The figure is drawn this far behind the walker (src/net/sync.rs INTERP_DELAY_S).
 const DRAW_DELAY_S = 0.15;
-// First-run windows drawn over the middle of the view, by the text of the
-// button that answers each with its default (see step 5b).
-const FIRST_RUN_BUTTONS = ["Use this privacy level"];
 
 const RIG = path.join(REPO, ".probe-rig", "copresence");
 const DEBUG = path.join(RIG, "debug");
@@ -737,8 +732,7 @@ function killRigProcesses() {
 }
 /** A BRAND-NEW IDENTITY EVERY RUN (2026-11-15, BUG-316; scripts/lib/rig-identity.js says why).
  *  Each run, every mode, at setupRig: the sandbox's config.json and the autopilot's seed are
- *  forgotten, so the game boots as a first launch and is asked the first-run privacy question
- *  every run. HISTORY KEPT ONLY WHERE A LEG NEEDS IT: the --plots reboot leg boots the game a
+ *  forgotten, so the game boots as a first launch every run. HISTORY KEPT ONLY WHERE A LEG NEEDS IT: the --plots reboot leg boots the game a
  *  second time inside one run without setupRig, on purpose with the same identity and config,
  *  because it proves the server remembers the plot THAT identity was given. */
 function forgetSandboxIdentity() {
@@ -838,6 +832,23 @@ async function ui(body, timeoutMs = 15000) {
   clearDone("ui_request_done.json");
   req("ui_request.json", body);
   return waitFile("ui_request_done.json", timeoutMs);
+}
+/** Whether the probe `p` says the game stands in the shared world with its welcome done. */
+const inSharedWorld = (p) => !!(p && p.ok && p.world_loaded && p.game_joined && p.copresence_active && p.welcomed !== false);
+/** The game's probe once it stands in the shared world with a home of its own. Coming in gives nobody a home (2026-12-28): a newcomer is a
+ *  guest until they pick one, and then comes in again to take it, under a new number. `pj` is the probe of a game that came in; a game that
+ *  was refused, never came in or holds a home already is given back as it is. */
+async function withAHome(pj) {
+  if (!inSharedWorld(pj) || pj.home_plot) return pj;
+  clearDone("showcase_done.json");
+  req("showcase_request.json", { choose_start: "homestead" });
+  let p = pj;
+  for (const t0 = Date.now(); Date.now() - t0 < 120000; ) {
+    await sleep(1000);
+    p = await probe();
+    if (p && (p.copresence_refused || (inSharedWorld(p) && p.home_plot))) break;
+  }
+  return p;
 }
 /** A window screenshot. `find` names a drawn text: the game then says where THE CAPTURED FRAME
  *  drew it (the done file's `find`, src/engine/capture_find.rs), returned as `find`. */
@@ -1007,9 +1018,10 @@ async function main() {
     let pr = null;
     for (const t0 = Date.now(); Date.now() - t0 < 120000; ) {
       pr = await probe();
-      if (pr && pr.ok && pr.world_loaded && pr.game_joined && pr.copresence_active && pr.welcomed !== false) break;
+      if (inSharedWorld(pr)) break;
       await sleep(1000);
     }
+    pr = await withAHome(pr);
     const joined = !!(pr && pr.ok && pr.world_loaded && pr.game_joined && pr.copresence_active && pr.welcomed !== false);
     manifest.steps_ok.joined = {
       ok: joined,
@@ -1079,16 +1091,11 @@ async function main() {
     step("camera", manifest.steps_ok.camera.ok, manifest.steps_ok.camera.detail);
     if (!manifest.steps_ok.camera.ok) throw new Error("the camera did not hold a known pose in the shared world");
 
-    // ── 5b. A clear view. A brand-new identity is asked to pick its privacy
-    // level in a window drawn over the middle of the screen, exactly where
-    // the walker crosses: on this rig's third run (2026-10-03) both
-    // screenshots showed that window and no figure, while the HUD said
-    // "1 here: TestBotCrosser". Answer it the way a person would: find the
-    // button by its text, click it (the default, Private, is already
-    // selected), then make sure the window is gone. Since BUG-316 every run is a
-    // brand-new identity (forgetSandboxIdentity), so the window must be there:
-    // the first-run path every new person takes is tested on every run.
-    manifest.steps_ok.view = await clearFirstRunWindows({ mustAsk: true, out: OUT });
+    // ── 5b. A clear view: nothing is asked of a brand-new identity (every run is one, forgetSandboxIdentity)
+    // over the middle of the screen, exactly where the walker crosses. On this rig's third run (2026-10-03)
+    // the first-run privacy window stood there on both screenshots, while the HUD said "1 here:
+    // TestBotCrosser". Since 2027-01-01 nobody new is asked anything before their first word.
+    manifest.steps_ok.view = await nothingAsks();
     step("view", manifest.steps_ok.view.ok, manifest.steps_ok.view.detail);
 
     // ── 6 + 7. Start recording, then start the walker. Every build on this computer is held
@@ -1282,26 +1289,12 @@ function contaminatedHelp(out) {
 const PLOTS_WALKER_NAME = "TestBotPlots"; // the TestBot prefix keeps it off the member list
 const PLOTS_WALKER_SEED = "verify-copresence-plots-walker";
 // The guest order's second scripted player (the increment 2 review, finding 2): with it and the
-// plots walker holding the first two plots, and the households below the rest, the game comes in
-// after them all, a guest.
+// plots walker at home on the first two plots, the game comes in after them, a guest.
 const GUEST_SECOND_NAME = "TestBotPlotsTwo";
 const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
-// THE REST OF THE SHIP, for the guest order (56 homes since 2026-12-23):
-// households of second-player.js, FILL_AT_ONCE at a time, each taking the next free plot and stepping
-// out again (a plot once given is held whether or not its holder stands in the world), until one
-// is given none. Each comes from an address of its own (`--forwarded-for`, FILL_NET.<n>): the
-// relay signs up at most five new accounts an hour from one address (src/relay/handlers/
-// sign_ups.rs), reading it from X-Forwarded-For as nginx writes it in front of
-// the live relay, and the rig's two walkers and the game already share the one every socket
-// with no header has. FILL_MAX stops a ship that never fills.
-const FILL_NAME = "TestBotPlotsFill"; // the TestBot prefix keeps them off the member list
-const FILL_SEED = "verify-copresence-plots-fill";
-const FILL_NET = "10.77.0";
 /** The name the walkers from an address of their own sign for (second-player.js --as-host): the
- *  relays below have it in PUBLIC_HOSTS, and no real server can have it (RFC 2606). */
+ *  relay of --starts has it in PUBLIC_HOSTS, and no real server can have it (RFC 2606). */
 const OUTSIDE_HOST = "copresence.example";
-const FILL_AT_ONCE = 8;
-const FILL_MAX = 200;
 // How long the guest leg's dropped connection stays down, seconds: long enough for the rig to
 // walk the camera into the home that came back, far inside the relay's 90 s grace (its entity is
 // alive when the game joins again, so the welcome says rejoin). The relay sees the old socket
@@ -1336,58 +1329,14 @@ const CREW_LOOK_WAIT_S = 45;
  *  round is hurried just enough to fit in one recording (copresence-stage.js `meetPace`). */
 const MEET_ROUTE_SPEED = 3;
 
-/** A clear view: answer every first-run window drawn over the middle of the
- *  screen (FIRST_RUN_BUTTONS) the way a person would, by finding its button by
- *  its text and clicking it, then check it is gone. A sandbox that answered it in
- *  an earlier run finds nothing to click. Returns { ok, detail }. (Shared by the
- *  default rig's step 5b and the meeting in the Commons: on the first --plots run
- *  of increment 2 the autopilot's walker-first game had never been asked, and both
- *  pictures of the meeting showed the privacy window and 0 teal pixels.)
- *  `mustAsk`: the game is a brand-new identity that has just connected (forgetSandboxIdentity),
- *  so the window MUST be there: not finding it fails, as a first run that skipped the question
- *  would (BUG-316: the rig had not met this window since its first run). */
-async function clearFirstRunWindows({ mustAsk = false, out = null } = {}) {
-  const cleared = [];
-  // The game's own answers to each find and click, kept in the manifest as the evidence.
-  const answers = [];
-  let ok = true;
-  for (const label of FIRST_RUN_BUTTONS) {
-    const f = await ui({ action: "find", text: label });
-    if (!f || f.ok !== true) {
-      ok = false;
-      cleared.push(`could not ask about "${label}": ${JSON.stringify(f)}`);
-      continue;
-    }
-    if (!f.found || f.text !== label) {
-      if (mustAsk) ok = false;
-      cleared.push(mustAsk ? `"${label}" not on screen, though a brand-new identity must be asked` : `"${label}" not on screen`);
-      continue;
-    }
-    const click = await ui({ action: "click", pos: f.pos_px });
-    await sleep(800);
-    const again = await ui({ action: "find", text: label });
-    const gone = !!(again && again.ok === true && !(again.found && again.text === label));
-    ok = ok && gone;
-    // The picture of what stood over the button, taken at once (a toast lives seconds): copied
-    // into the run's folder as view_fail.png when the caller names it.
-    let picture = null;
-    if (!gone) {
-      const shot = await screenshot("view_fail");
-      if (shot.ok && out) {
-        fs.copyFileSync(shot.src, path.join(out, "view_fail.png"));
-        picture = "view_fail.png";
-      } else picture = shot.ok ? shot.src : shot.error;
-    }
-    answers.push({ label, find: f, click, again, picture });
-    // When it stays, what took the press, in the game's own words (engine/ipc.rs
-    // complete_ui_request: the layer on top at the pointer and the widget the press landed on).
-    const took =
-      click && click.ok === true
-        ? `; the press landed on ${JSON.stringify(click.press_lands_on ?? null)}, the layer on top there ${JSON.stringify(click.layer_at_pointer ?? null)}, egui's pointer at ${JSON.stringify(click.egui_pointer_px ?? null)} px`
-        : `; the click answered ${JSON.stringify(click)}`;
-    cleared.push(gone ? `clicked "${label}" at ${fmt(f.pos_px)} px; its window is gone` : `clicked "${label}" at ${fmt(f.pos_px)} px but it is STILL drawn${took}`);
-  }
-  return { ok, detail: cleared.join("; "), answers };
+/** A clear view: no window stands over the world and wants an answer (the probe's `asks`: gui/layers.rs
+ *  `deciding`). Until 2027-01-01 a brand-new identity met "Choose your privacy" here, which this rig answered; that
+ *  choice is in Settings > Privacy now, and nobody is seen online until they make it. Returns { ok, detail }. */
+async function nothingAsks() {
+  const p = await probe();
+  const ok = !!p && p.ok === true && p.asks === false;
+  const said = !p || typeof p.asks !== "boolean" ? "the game did not say whether a window asks something" : p.asks ? "a window stands over the world and wants an answer" : "no window asks a new person anything";
+  return { ok, detail: said };
 }
 
 /** The game's door points (debug/door_points_request.json, crates/humanity-ship/src/door_points.rs). */
@@ -1689,7 +1638,7 @@ function meetChecks(m, dir) {
   }
   add("camera_parked", s.meet_camera && s.meet_camera.ok, s.meet_camera ? s.meet_camera.detail : "never parked");
   // A missing record FAILS (increment 2 review, finding 15: it used to leave the check out).
-  add("view_clear", s.meet_view && s.meet_view.ok, s.meet_view ? s.meet_view.detail : "not recorded: the first-run windows were never cleared at the meeting");
+  add("view_clear", s.meet_view && s.meet_view.ok, s.meet_view ? s.meet_view.detail : "not recorded: whether a window asks was never looked at the meeting");
   add("route_clear", meet.route_clear, `the walker's route ${(meet.walker_route || []).map((p) => `(${p.map((v) => Number(v).toFixed(1)).join(", ")})`).join(" -> ")} ${meet.route_clear ? "never runs along the line" : "RUNS ALONG THE LINE and could pass for the walk"}`);
   const samplesPath = meet.samples ? path.join(dir, meet.samples) : null;
   const frames = samplesPath && fs.existsSync(samplesPath) ? JSON.parse(fs.readFileSync(samplesPath, "utf8")).frames || [] : [];
@@ -1753,10 +1702,9 @@ function plotsVerdict(m, dir) {
   // How the game came into the world (a menu entry must have run the race). Not recorded fails
   // (judgeEntry's entry_known).
   for (const c of judgeEntry(m.entry).checks) checks.push(c);
-  // A menu entry answers the first-run privacy window on the menu, a brand-new identity every run
-  // since BUG-316 (forgetSandboxIdentity): asked, clicked, gone.
+  // Nothing is asked of a brand-new identity on the menu either.
   if (m.entry && m.entry.kind === "menu") {
-    add("menu_view_clear", s.menu_view && s.menu_view.ok, s.menu_view ? s.menu_view.detail : "not recorded: the menu entry never answered the first-run window");
+    add("menu_view_clear", s.menu_view && s.menu_view.ok, s.menu_view ? s.menu_view.detail : "not recorded: the menu entry never looked whether a window asks");
   }
   add("game_in_world", s.joined && s.joined.ok, s.joined ? s.joined.detail : "never joined");
   add("walker_in_world", s.walker && s.walker.ok, s.walker ? s.walker.detail : "never ran");
@@ -2243,7 +2191,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
 
   /** Boot the game and bring it into the shared world the way this order's
    *  entry does (the autopilot, or the returning player's menu: connect first,
-   *  answer the privacy window, press Enter World). `entry` records it. Returns
+   *  press Enter World). `entry` records it. Returns
    *  the probe once joined and welcomed (or the last probe). Through spawnGame,
    *  like every rig (BUG-133 follow-up): it checks the copy against the judged
    *  bytes just before starting it and switches off the hand-off to another exe;
@@ -2276,13 +2224,9 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         if (mp && mp.ok && mp.ws_identified) break;
         await sleep(500);
       }
-      // The first-run privacy window opens over the middle of the menu once this
-      // identity connects (a brand-new one every run since BUG-316); give it a
-      // moment, then answer it as a person would, and check it went.
+      // A moment for anything that would open once this identity connects.
       await sleep(1500);
-      // The first boot must be asked; the reboot leg ("reboot_") is the same identity, which
-      // chose already, so there it may find nothing to click.
-      const menuView = await clearFirstRunWindows({ mustAsk: label === "" });
+      const menuView = await nothingAsks();
       manifest.steps_ok[`${label}menu_view`] = menuView;
       step(`${label}menu_view`, menuView.ok, menuView.detail);
       const cleared = [menuView.detail];
@@ -2329,49 +2273,6 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     const start = [Number(inWorld.m[2]), Number(inWorld.m[3]), Number(inWorld.m[4])];
     return { name: who.name, id: Number(inWorld.m[1]), plot: hp ? hp.id : null, from, start };
   };
-  /** One household of the guest order's fill (FILL_NAME): second-player.js from an address of
-   *  its own, which joins, takes the next free plot, walks a second and steps out again. Its
-   *  lines go into walkerOut under its name (walker.log). Not started through spawnWalker, which
-   *  makes each new walker THE walker that waitLine and stopWalker follow. Resolves with
-   *  { name, id, plot } (plot null for a guest: the ship is full); throws when it never said. */
-  const holdOnePlot = async (k) => {
-    const who = { name: `${FILL_NAME}${k}`, seed: `${FILL_SEED}-${k}` };
-    const args = [
-      path.join(__dirname, "second-player.js"),
-      "--server", relay.url,
-      "--name", who.name,
-      "--seed", who.seed,
-      "--path", "line",
-      "--axis", "z",
-      "--radius", "1",
-      "--speed", String(SPEED),
-      "--seconds", "1",
-      "--forwarded-for", `${FILL_NET}.${k}`,
-      "--as-host", OUTSIDE_HOST,
-    ];
-    const started = Date.now();
-    const lines = [];
-    const child = spawn(process.execPath, args, { cwd: REPO, stdio: ["ignore", "pipe", "pipe"] });
-    walkers.push(child);
-    const take = (b) => {
-      for (const line of String(b).split(/\r?\n/).filter(Boolean)) {
-        lines.push(line);
-        walkerOut.push({ at_s: (Date.now() - started) / 1000, epoch: Date.now(), line, who: who.name });
-      }
-    };
-    child.stdout.on("data", take);
-    child.stderr.on("data", take);
-    const code = await Promise.race([new Promise((r) => child.on("exit", r)), sleep(60000).then(() => "still running")]);
-    if (code === "still running") {
-      try {
-        PLAT.killTree(child.pid, { force: true });
-      } catch {}
-    }
-    const plotLine = lines.map((l) => l.match(/home_plot (null|missing|\{.*\})/)).find(Boolean);
-    const inWorld = lines.map((l) => l.match(/in the world as entity (\d+)/)).find(Boolean);
-    if (!plotLine || plotLine[1] === "missing") throw new Error(`${who.name} never said which plot it was given (exit ${code}): ${lines.join(" | ")}`);
-    return { name: who.name, id: inWorld ? Number(inWorld[1]) : null, plot: plotLine[1] === "null" ? null : JSON.parse(plotLine[1]).id };
-  };
   /** Positions walker `name` logged the relay passing on for `entity`, from walkerOut index `from`. */
   const seenBy = (name, from, entity) =>
     walkerOut
@@ -2398,33 +2299,22 @@ async function runPlotsOnce(order, runStamp, cleanups) {
   const camOf = (p) => (p && p.camera_end ? p.camera_end.pos : null);
 
   /** THE GUEST (the increment 2 review, finding 2). Two scripted players take the
-   *  first two plots and stay, walking at home; households take the rest, FILL_AT_ONCE
-   *  at a time, until one is given none; the game comes in after them all, a guest. Recorded under
+   *  first two plots and stay, walking at home; the game comes in after them and picks none, a guest. Recorded under
    *  manifest.guest and judged by judgeGuest. */
   const guestRun = async () => {
     const A = await startHomeWalker({ name: PLOTS_WALKER_NAME, seed: PLOTS_WALKER_SEED });
     const B = await startHomeWalker({ name: GUEST_SECOND_NAME, seed: GUEST_SECOND_SEED });
-    const fill = [];
-    let full = null;
-    for (let k = 1; !full; k += FILL_AT_ONCE) {
-      if (k > FILL_MAX) throw new Error(`the ship never filled: ${FILL_MAX} households each got a plot`);
-      const came = await Promise.all(Array.from({ length: FILL_AT_ONCE }, (_, i) => holdOnePlot(k + i)));
-      fill.push(...came.filter((h) => h.plot !== null));
-      full = came.find((h) => h.plot === null) || null;
-    }
-    // Their last lines (a walker seeing them leave) settle before the game's join is looked for.
-    await sleep(1500);
     manifest.steps_ok.walker = {
       ok: true,
-      detail: `${A.name} (entity ${A.id}) holds ${A.plot}, ${B.name} (entity ${B.id}) holds ${B.plot}, both walking at home; ${fill.length} households took ${fill.map((h) => h.plot).join(", ") || "nothing"} and stepped out; ${full.name} was given none (the ship is full)`,
+      detail: `${A.name} (entity ${A.id}) holds ${A.plot}, ${B.name} (entity ${B.id}) holds ${B.plot}, both walking at home`,
     };
     step("walkers", true, manifest.steps_ok.walker.detail);
-    const g = { walkers: [A, B, ...fill].map(({ name, id, plot }) => ({ name, id, plot })), full: { name: full.name, id: full.id } };
+    const g = { walkers: [A, B].map(({ name, id, plot }) => ({ name, id, plot })) };
     manifest.guest = g;
     // Entities that are not the game, for every "in view" the rig reads from here on.
-    const notGame = [A.id, B.id, ...fill.map((h) => h.id), full.id].filter((x) => x !== null);
+    const notGame = [A.id, B.id].filter((x) => x !== null);
 
-    // The game comes in after them all.
+    // The game comes in after them.
     const markJoin = walkerOut.length;
     const pr = await bootAndEnter(manifest.entry, "");
     const joined = !!(pr && pr.ok && pr.game_joined && pr.copresence_active && pr.welcomed !== false);
@@ -2440,7 +2330,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     if (!dp || dp.ok !== true) throw new Error(`the game reported no door points: ${JSON.stringify(dp)}`);
     manifest.door_points = dp;
     manifest.plots = pj && Array.isArray(pj.ship_plots) ? pj.ship_plots : null;
-    const commons = dp.places.find((p) => p.purpose === "commons");
+    const commons = dp.places.find((p) => p.id === "zone:town-centre"); // the square with the map, where a guest arrives
     g.plots = manifest.plots;
     g.doors = dp.doors;
     g.commons = commons ? { min: commons.min, max: commons.max } : null;
@@ -2449,8 +2339,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     g.generalServices = services ? { min: services.min, max: services.max } : null;
     // The ship's default plot: the first the relay hands out, where a guest's home comes back.
     g.defaultPlot = firstHomePlot(manifest.plots);
-    // The kind of plot the game, asking for no start, would be given (data/homes/starts.ron): full
-    // means every one of these is held, whatever other kinds (the parks) stand free.
+    // The kind of plot the game could pick (data/homes/starts.ron), whatever other kinds (the parks) there are.
     g.kind = TREE.home.plotKind;
     // The report a walk is planned on: with the furniture that stops one in it.
     const on = CS.furnished(dp, TREE);
@@ -2568,7 +2457,6 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       expectSha256: fresh.result && fresh.result.exe_sha256,
       prefix: "verify-copresence-relay-",
       config: { server_name: "verify-copresence plots relay" },
-      env: { PUBLIC_HOSTS: OUTSIDE_HOST },
     });
     manifest.relay = { url: relay.httpUrl, pid: relay.pid, dir: relay.dir, health: relay.health, listening: relay.listening.map((x) => x.line) };
     manifest.steps_ok.relay = relay.health
@@ -2582,7 +2470,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     } else {
       if (order === "walker-first") await startWalker();
 
-      const pr = await bootAndEnter(manifest.entry, "");
+      const pr = await withAHome(await bootAndEnter(manifest.entry, ""));
       const joined = !!(pr && pr.ok && pr.game_joined && pr.copresence_active && pr.welcomed !== false);
       manifest.steps_ok.joined = {
         ok: joined,
@@ -2704,8 +2592,8 @@ async function runPlotsOnce(order, runStamp, cleanups) {
           : "the game never reported its camera",
       };
       step("meet_cam", parked, manifest.steps_ok.meet_camera.detail);
-      // A clear view of the line before the walker comes (the first-run privacy window).
-      manifest.steps_ok.meet_view = await clearFirstRunWindows();
+      // A clear view of the line before the walker comes.
+      manifest.steps_ok.meet_view = await nothingAsks();
       step("meet_view", manifest.steps_ok.meet_view.ok, manifest.steps_ok.meet_view.detail);
       // Where the relay held the game when it got there: the last of its moves the
       // walker at home saw (any entity but the walker's own).
@@ -3880,6 +3768,7 @@ async function runBuildOnce(runStamp, cleanups) {
       if (pj && pj.copresence_refused) break;
       await sleep(1000);
     }
+    pj = await withAHome(pj);
     const joined = !!(pj && pj.ok && pj.game_joined && pj.copresence_active && pj.welcomed !== false);
     manifest.steps_ok.joined = {
       ok: joined,
@@ -4076,8 +3965,8 @@ async function runBuildOnce(runStamp, cleanups) {
         manifest.zone.parked = { ok: false, detail: "a walk into the Commons never arrived (see the walks)" };
       }
       step("zone_cam", manifest.zone.parked.ok, manifest.zone.parked.detail);
-      // A clear view for the pictures (the first-run privacy window, as the meeting clears it).
-      manifest.zone.view = await clearFirstRunWindows();
+      // A clear view for the pictures.
+      manifest.zone.view = await nothingAsks();
       step("zone_view", manifest.zone.view.ok, manifest.zone.view.detail);
       // The game may not build here.
       manifest.zone.game_place = await placeRefusedHere(BUILD_ZONE, BUILD_ZONE_TRY);
@@ -4692,6 +4581,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
       if (pj && pj.copresence_refused) break;
       await sleep(1000);
     }
+    pj = await withAHome(pj);
     const joined = !!(pj && pj.ok && pj.game_joined && pj.copresence_active && pj.welcomed !== false);
     manifest.steps_ok.joined = {
       ok: joined,
@@ -4952,7 +4842,7 @@ async function runHouseholdOnce(runStamp, cleanups) {
     {
       if (pose) await turnTo(pose);
       await sleep(1500);
-      const view = await clearFirstRunWindows();
+      const view = await nothingAsks();
       const pageWith = await closePage();
       clearDone("remote_players_done.json");
       req("remote_players_request.json", { seconds: 3 });
@@ -5497,10 +5387,9 @@ async function runStartsOnce(runStamp, cleanups) {
     };
     step("home", homeUp, manifest.steps_ok.home.detail);
     if (!homeUp) throw new Error("the game never stood in its own home, connected");
-    // A brand-new identity every run (BUG-316, forgetSandboxIdentity), connected: it is asked its
-    // privacy level here, in its own home. Answered as a person would, and checked gone.
+    // Connected, in its own home, a brand-new identity is asked nothing.
     await sleep(1500);
-    manifest.steps_ok.view = await clearFirstRunWindows({ mustAsk: true });
+    manifest.steps_ok.view = await nothingAsks();
     step("view", manifest.steps_ok.view.ok, manifest.steps_ok.view.detail);
 
     // ── 2. MARKED OFFLINE: the Dev stock fills the backpack; what it holds then is OFFLINE_MARK.
@@ -6035,24 +5924,15 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     const ap = await waitFile("autopilot_done.json", 300000);
     if (!ap || ap.ok !== true) throw new Error(`the autopilot did not run: ${ap ? ap.error || JSON.stringify(ap) : "no answer in 300 s"}`);
     let pj = null;
-    const inWorld = (p) => p && p.ok && p.world_loaded && p.game_joined && p.copresence_active && p.welcomed !== false;
-    const until = async (ready) => {
-      for (const t0 = Date.now(); Date.now() - t0 < 120000 && !ready(pj); ) {
-        pj = await probe();
-        if (pj && pj.copresence_refused) break;
-        if (!ready(pj)) await sleep(1000);
-      }
-    };
-    await until(inWorld);
-    // Coming in gives nobody a home (2026-12-28): a newcomer is a guest until they pick one, and then comes in again to take it.
-    if (inWorld(pj) && !pj.home_plot) {
-      await showcase({ choose_start: "homestead" });
-      pj = null;
-      await until((p) => inWorld(p) && p.home_plot);
+    for (const t0 = Date.now(); Date.now() - t0 < 120000; ) {
+      pj = await probe();
+      if (inSharedWorld(pj) || (pj && pj.copresence_refused)) break;
+      await sleep(1000);
     }
-    const view = await clearFirstRunWindows({ mustAsk: true, out });
+    pj = await withAHome(pj);
+    const view = await nothingAsks();
     step("view", view.ok, view.detail);
-    if (!inWorld(pj) || !pj.home_plot) throw new Error(`the game never stood in the shared world with a home of its own: ${pj ? `joined=${pj.game_joined} welcomed=${pj.welcomed} refused=${pj.copresence_refused}` : "no answer"}`);
+    if (!inSharedWorld(pj) || !pj.home_plot) throw new Error(`the game never stood in the shared world with a home of its own: ${pj ? `joined=${pj.game_joined} welcomed=${pj.welcomed} refused=${pj.copresence_refused}` : "no answer"}`);
     manifest.game = { plot: pj.home_plot.id };
     step("game", true, `the game holds ${manifest.game.plot}`);
     // It came in twice, as a guest and with its home: the last number Ada saw it under is the one it has.

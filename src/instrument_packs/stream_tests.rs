@@ -109,7 +109,7 @@ fn a_long_instrument_holds_only_its_attacks() {
     assert!(zw.stream.is_none());
 }
 
-/// THE SETTINGS FIGURE IS WHAT THE SCORE HOLDS: Settings > Audio > Instruments' memory for the long
+/// THE SETTINGS FIGURE IS WHAT THE SCORE HOLDS: Settings > Sound > Instruments' memory for the long
 /// piano's set, counted from its files' headers alone (nothing decoded), equals what the score
 /// attached for it holds, and says what it would be held whole. RED first (2026-11-14) at today's
 /// whole-file decode (`streaming.ron`'s `enabled: false`): "Settings says the long recordings stream:

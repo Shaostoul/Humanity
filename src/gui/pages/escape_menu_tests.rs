@@ -45,7 +45,7 @@ impl Rows {
         self.t += 1.0 / 60.0;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, self.size)), time: Some(self.t), events, ..Default::default() };
         let (theme, state, with_page, hints) = (&mut self.theme, &mut self.state, self.with_page, self.hints);
-        let mode = if hints { crate::gui::HintDisplay::Full } else { crate::gui::HintDisplay::Off };
+        let mode = if hints { crate::gui::HintDisplay::Always } else { crate::gui::HintDisplay::Off };
         state.prefs.settings.hint_display = mode;
         self.ctx.run_pass(input, |ctx| {
             crate::gui::widgets::hint::set_mode(ctx, mode);

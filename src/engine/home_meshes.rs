@@ -1488,7 +1488,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // Seen other than through the player's own eyes (the critic's F2, 2026-10-31): a camera post's
     // screen shows the world wherever the post stands and looks, and the Maps page draws the
     // ship's world or its plan from above, plants and all. While a camera screen's picture is live
-    // (`farm_seen_whole`) or the Maps page draws the world, the whole farm is looked at, as aboard
+    // (`seen_from_elsewhere`) or the Maps page draws the world, the whole farm is looked at, as aboard
     // was before the areas in sight: a camera renders later in the frame than this (frame_surfaces)
     // and at most one a frame, and the plan shows every plant of a level at once, so one rule
     // covers both without a second visibility test.
@@ -1499,7 +1499,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // off the frame on a worker and lands frames later, so a settle a frame sooner would show no
     // sooner.
     if state.aboard_station {
-        if farm_seen_whole(state) {
+        if seen_from_elsewhere(state) {
             crate::engine::stock_piles::settle_farm(
                 &mut state.game_world.world,
                 &mut state.data_store,
@@ -1604,10 +1604,10 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
 /// second is one being looked at.
 const CAMERA_FEED_LIVE: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// Is the farm seen this frame other than through the player's own camera (2026-10-31, the
+/// Is the ship's world seen this frame other than through the player's own camera (2026-10-31, the
 /// critic's F2): a camera screen's picture live, or the Maps page drawing the ship's world (its
 /// world layer or a level's plan tiles, both of which draw the plants)?
-fn farm_seen_whole(state: &EngineState) -> bool {
+pub(crate) fn seen_from_elsewhere(state: &EngineState) -> bool {
     use crate::gui::pages::maps::world_layer::{world_layer_want, WorldLayerWant};
     let maps = state.gui_state.shell.active_page == crate::gui::GuiPage::Maps
         && matches!(world_layer_want(&state.gui_state.tools.maps), WorldLayerWant::Draw | WorldLayerWant::Plan);
@@ -1615,7 +1615,7 @@ fn farm_seen_whole(state: &EngineState) -> bool {
     seen_whole(renders, std::time::Instant::now(), maps)
 }
 
-/// `farm_seen_whole`'s rule on its parts (pure, so it is tested): the Maps page drawing the world,
+/// `seen_from_elsewhere`'s rule on its parts (pure, so it is tested): the Maps page drawing the world,
 /// or any camera screen whose last render is under `CAMERA_FEED_LIVE` old.
 pub(crate) fn seen_whole(camera_renders: impl IntoIterator<Item = Option<std::time::Instant>>, now: std::time::Instant, maps_drawn: bool) -> bool {
     maps_drawn || camera_renders.into_iter().flatten().any(|t| now.saturating_duration_since(t) < CAMERA_FEED_LIVE)
@@ -3851,7 +3851,9 @@ pub(crate) fn render_door_panels(
         // the player walks up to and presses E. Green while openable, red while LOCKED. Routed to the
         // transparent pass since it glows. Drawn before the door's hidden-check so it always shows.
         // Only on a MANUAL door -- an auto door opens by itself, so its panel would be a dead control.
-        if drawn && p.control_panel && !p.auto_open {
+        // A pressure door has its wheel instead, and its gauge beside it.
+        let clamped = humanity_systems::door_anim::leaf_of(&p.style).and_then(|l| l.clamped.as_ref());
+        if drawn && p.control_panel && !p.auto_open && clamped.is_none() {
             let cp = p.control_panel_pos;
             let mat = if locked_now { energy_locked_mat } else { energy_open_mat };
             transparent.push(RenderObject { fade: 0.0,
@@ -3885,7 +3887,7 @@ pub(crate) fn render_door_panels(
         let m = humanity_systems::door_anim::panel_motion(&p.style, open, p.size.x, p.size.y);
         // A leaf that slides away is gone once open, into its wall; a greenhouse's hangs in front of the
         // glass and is still there to see.
-        if (m.hidden && p.glazed.is_none()) || !drawn {
+        if (m.hidden && !p.glazed.is_some_and(|g| g.hangs)) || !drawn {
             continue;
         }
         let hinge_rot = Quat::from_rotation_y(m.hinge * state.door_swing.get(di).map_or(1.0, |s| s.side));
@@ -3943,11 +3945,14 @@ pub(crate) fn render_door_panels(
                 opaque.push(RenderObject {
                     fade: 0.0,
                     position: from + rot * piece.foot,
-                    rotation: rot,
+                    rotation: rot * glam::Quat::from_rotation_z(piece.tilt),
                     scale: piece.size,
                     mesh,
-                    material: if piece.metal { slab_mat } else { material },
+                    material: if piece.of == humanity_systems::door_leaf::Of::Leaf { material } else { slab_mat },
                 });
+            }
+            if let Some(c) = clamped {
+                pressure_door_parts(state.gpu.as_mut().map(|g| &mut *g.renderer), &mut state.door_leaf_mats, &mut state.door_wheel_meshes, (p, open, c), (pos, rot), (mesh, slab_mat), opaque);
             }
             continue;
         }
@@ -3971,6 +3976,51 @@ pub(crate) fn render_door_panels(
             opaque.push(obj);
         }
     }
+}
+
+/// A PRESSURE DOOR'S OWN PARTS (`door_leaf::Clamped`): its frame, which stays where it is, and on the leaf its clamps and a handwheel on
+/// each side, as far as the door has come (`door_anim::Wheel`). `at`: the leaf's place and turn. Both wheels sit on one shaft, so they
+/// turn together.
+fn pressure_door_parts(
+    renderer: Option<&mut crate::renderer::Renderer>,
+    mats: &mut std::collections::BTreeMap<String, usize>,
+    wheels: &mut std::collections::BTreeMap<u32, usize>,
+    (p, open, c): (&humanity_ship::door_panels::PanelPlacement, f32, &humanity_systems::door_leaf::Clamped),
+    (pos, rot): (Vec3, Quat),
+    (mesh, metal): (usize, usize),
+    opaque: &mut Vec<RenderObject>,
+) {
+    use humanity_systems::door_anim::{wheel_of, Wheel};
+    use humanity_systems::door_leaf::{clamp_pieces, frame_pieces, wheel_mesh, wheels as both, Of};
+    let Some(r) = renderer else { return };
+    // theme-exempt: world-object materials, not a themed UI surface.
+    let rubber = *mats.entry("rubber".into()).or_insert_with(|| r.add_material_full([0.022, 0.022, 0.024, 1.0], 0.0, 0.85, 0.0, 0.0));
+    let (red, green, blue) = c.wheel_color;
+    let paint = *mats.entry(format!("{} wheel", p.style)).or_insert_with(|| r.add_material_full([red, green, blue, 1.0], 0.0, 0.38, 0.0, 0.0));
+    let wheel = *wheels.entry((c.wheel_m * 1000.0).round() as u32).or_insert_with(|| {
+        let (v, t) = wheel_mesh(c.wheel_m);
+        let v: Vec<_> = v.iter().map(|(at, n)| humanity_core::vertex::Vertex { position: at.to_array(), normal: n.to_array(), uv: [at.x, at.y] }).collect();
+        r.add_mesh(crate::renderer::mesh::Mesh::from_vertices(&r.device, &v, &t))
+    });
+    let parts = frame_pieces(p.size, c).into_iter().map(|b| (b, p.center, p.rotation));
+    let parts = parts.chain(clamp_pieces(p.size, c, Wheel::drawn_back(open)).into_iter().map(|b| (b, pos, rot)));
+    opaque.extend(parts.map(|(b, from, turn)| RenderObject {
+        fade: 0.0,
+        position: from + turn * b.foot,
+        rotation: turn,
+        scale: b.size,
+        mesh,
+        material: if b.of == Of::Rubber { rubber } else { metal },
+    }));
+    let turned = Quat::from_rotation_z(wheel_of(&p.style).map_or(0.0, |w| w.turned(open)));
+    opaque.extend(both(p.size, c).map(|(at, face)| RenderObject {
+        fade: 0.0,
+        position: pos + rot * at,
+        rotation: rot * turned * if face < 0.0 { Quat::from_rotation_y(std::f32::consts::PI) } else { Quat::IDENTITY },
+        scale: Vec3::ONE,
+        mesh: wheel,
+        material: paint,
+    }));
 }
 
 #[cfg(test)]

@@ -397,7 +397,7 @@ function getMicConstraints() {
 
 async function setupRoomAudio() {
   try {
-    window._roomLocalStream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
+    window._roomLocalStream = await HosCallSound.mic(getMicConstraints());
   } catch (e) {
     addSystemMessage('⚠️ ' + i18n.t('chat.voice_web.mic_denied'));
     leaveVoiceRoom();
@@ -735,7 +735,6 @@ async function handleVoiceRoomSignal(msg) {
 (function() {
   // Voice control bar state
   let vcMuted = false;
-  let vcVolume = 100;
   let vcInputMode = localStorage.getItem('humanity-vc-input-mode') || 'open'; // open|ptt|vad
   let vcSquelch = localStorage.getItem('humanity-vc-squelch') === 'true';
   let vcThreshold = parseFloat(localStorage.getItem('humanity-vc-threshold') || '24');
@@ -771,12 +770,7 @@ async function handleVoiceRoomSignal(msg) {
   };
 
   window.setVoiceRoomVolume = function(val) {
-    vcVolume = parseInt(val);
-    // Soft limit at 85% to reduce eardrum spikes.
-    const applied = Math.min(85, Math.max(0, vcVolume));
-    document.querySelectorAll('.room-remote-audio').forEach(el => {
-      el.volume = applied / 100;
-    });
+    HosCallSound.room(val / 100);
   };
 
   function applyTxGate() {
@@ -996,9 +990,7 @@ async function handleVoiceRoomSignal(msg) {
       const origOnTrack = pc.ontrack;
       pc.ontrack = function(event) {
         if (origOnTrack) origOnTrack.call(this, event);
-        // Apply volume to new audio elements
         setTimeout(() => {
-          document.querySelectorAll('.room-remote-audio').forEach(el => { el.volume = vcVolume / 100; });
           // Start speaking detection for this remote stream
           if (event.streams[0]) startRemoteSpeakingDetection(peerKey, event.streams[0]);
         }, 100);

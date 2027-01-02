@@ -1,8 +1,8 @@
-// What the blockchain says about a coin, drawn (2026-12-22, docs/design/wallet.md, "Checking a coin").
+// What the blockchain says about a coin, drawn (2026-12-22, docs/design/coin-check.md).
 //
 // The server reads the coin and answers with a report (crates/humanity-protocol/src/coin_facts.rs):
 // questions, their answers and what each means, every sentence by its key. This asks for one and draws
-// it, wherever a coin's facts belong: the Wallet's coin checker first (web/pages/wallet-app.js), which
+// it, wherever a coin's facts belong: Check a coin first (web/shared/coin-check.js), which
 // opens on the coin `example` names. The desktop's twin is src/gui/widgets/coin_facts.rs, with src/gui/pages/coin_check.rs.
 //
 // The look says nothing the words do not: no colour for good or bad, or for up or down, and no score. An answer that
@@ -33,10 +33,10 @@
     if (!ADDRESS.test(address)) return { why: 'coin_check.not_address' };
     var answer;
     try {
-      answer = await fetch('/api/v2/solana/read', {
+      answer = await fetch('/api/v2/coin/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ network: 'mainnet', ask: { coin: { address: address } } }),
+        body: JSON.stringify({ address: address }),
         signal: AbortSignal.timeout(WAIT_MS),
       });
     } catch (e) {
@@ -98,7 +98,7 @@
     copy.addEventListener('click', async function () {
       // Whatever stands there now: a later reading may have come from another pool.
       try { await navigator.clipboard.writeText(copy.previousElementSibling.textContent); } catch (e) { return; }
-      copy.textContent = i18n.t('wallet.copied');
+      copy.textContent = i18n.t('common.copied');
       setTimeout(function () { copy.textContent = i18n.t('common.copy'); }, 1500);
     });
   }

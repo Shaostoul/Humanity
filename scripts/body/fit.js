@@ -18,9 +18,10 @@ const { finish, check, sizes } = require('./finish.js');
 const moves = require('./moves.js');
 
 /** How each source is read: how the arms stand at the start of the search, how finely its surface is drawn on, and whose bones' lengths
- * the figure keeps (MHR's are found by its build's numbers, so ours stay; Blender's figures bring their own). */
+ * the figure keeps (MHR's are found by its build's numbers, so ours stay; Blender's figures bring their own). `bones`: the sculpted figure,
+ * made before it, whose bones and muscles it shows under its skin (relief.js). */
 const SOURCES = {
-  mhr: { arms: { female: 0.1, male: 0.1 }, fine: true, lengths: 'ours' },
+  mhr: { arms: { female: 0.1, male: 0.1 }, fine: true, lengths: 'ours', bones: 'blender' },
   blender: { arms: { female: -0.33, male: -0.25 }, fine: 0.003, lengths: 'source' },
 };
 
@@ -31,7 +32,7 @@ function make(name, gender, say) {
   const posed = pose.pose(body.P, pose.bones(body.joints, got.v), ALL);
   const V = drape(posed, surface, say);
   const { P } = unpose(V, body, got.v, how.lengths);
-  const done = finish(name, gender, { P, V }, say);
+  const done = finish(name, gender, { P, V }, say, how.bones && moves.read(how.bones)[gender]);
   say(`${name} ${gender}: ${sizes(done.S, done.tip, body.height)}; ${check(done.S)}`);
   return moves.encode(done.delta);
 }

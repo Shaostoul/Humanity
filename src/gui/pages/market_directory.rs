@@ -356,6 +356,14 @@ fn with_dir<R>(f: impl FnOnce(&mut DirPageState) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
+/// For a picture of the Market before anybody has offered anything.
+pub fn empty_for_snapshot() {
+    with_dir(|ps| {
+        ps.providers.clear();
+        ps.offerings.clear();
+    });
+}
+
 /// Snapshot seeding: fill the page with representative rows so the headless
 /// renderer proves the card + detail layout without a live relay.
 pub fn seed_for_snapshot() {
@@ -524,14 +532,18 @@ pub(crate) fn counts(offerings: &[DirOffering], now: i64) -> (usize, usize) {
 fn draw_first_offer(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let can = !state.servers.server_url.trim().is_empty() && state.identity.identity_keys.is_some();
     let offer = can.then(|| (t("market.empty_offer"), "market.directory.publish_hint"));
-    if widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), offer) {
+    let pressed = widgets::fling::vertical(ui, "market_first_offer", state.prefs.settings.reduce_motion, ScrollArea::vertical().auto_shrink([false; 2]), |ui| {
+        let pressed = widgets::empty_page::show(ui, theme, "page_market", t("market.empty_words"), offer);
+        if !can {
+            ui.vertical_centered(|ui| {
+                ui.label(RichText::new(t("market.directory.publish_sign_in")).size(theme.font_size_small).color(theme.text_muted()));
+            });
+        }
+        pressed
+    });
+    if pressed.inner {
         let mine = with_dir(|ps| ps.providers.iter().find(|p| p.author_key_hex == state.profile.profile_public_key).cloned());
         super::market_publish::open(mine.as_ref());
-    }
-    if !can {
-        ui.vertical_centered(|ui| {
-            ui.label(RichText::new(t("market.directory.publish_sign_in")).size(theme.font_size_small).color(theme.text_muted()));
-        });
     }
 }
 

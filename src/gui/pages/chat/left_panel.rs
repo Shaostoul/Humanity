@@ -78,9 +78,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                 // CIRCUIT the rest of the connect panel. Without this the
                 // user sees a Connect button that silently no-ops because
                 // the limited-mode connect guard refuses without a seed.
-                let identity_locked = state.identity.identity_keys.is_none()
-                    && !state.identity.encrypted_private_key.is_empty();
-                if identity_locked {
+                if state.identity.locked() {
                     ui.label(
                         RichText::new(t("chat.left_panel.identity_locked"))
                             .size(theme.font_size_body)
@@ -89,21 +87,10 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     );
                     widgets::glossary_words(ui, theme, t_marked("chat.left_panel.identity_locked_body"), theme.font_size_small, theme.text_muted());
                     ui.add_space(6.0);
-                    // v0.278.0: route to PIN modal if the user has set up
-                    // KeychainPin mode — otherwise it's the classic
-                    // passphrase modal. Keychain mode auto-unlocked at
-                    // startup; if it failed (keychain gone), this button
-                    // falls back to the passphrase modal which is the
-                    // recovery path.
-                    let (btn_label, target_mode) = match state.identity.auto_unlock_mode {
-                        humanity_core::auto_unlock::AutoUnlockMode::KeychainPin if !state.identity.pin_encrypted_seed.is_empty() => {
-                            (t("chat.page.unlock_pin"), crate::gui::PassphraseMode::PinUnlock)
-                        }
-                        _ => (t("chat.page.unlock_passphrase"), crate::gui::PassphraseMode::Unlock),
-                    };
-                    if widgets::Button::primary(btn_label).full_width().hint("chat.left_panel.unlock_hint").show(ui, theme) {
-                        state.identity.passphrase_needed = true;
-                        state.identity.passphrase_mode = target_mode;
+                    // The PIN's window, the passphrase's, or, for an account only this computer
+                    // kept, the key store once more and then the 24 words.
+                    if widgets::Button::primary(widgets::passphrase_modal::open_label(state)).full_width().hint("chat.left_panel.unlock_hint").show(ui, theme) {
+                        widgets::passphrase_modal::ask_to_open(state);
                     }
                     ui.add_space(4.0);
                     widgets::glossary_words(ui, theme, t_marked("chat.left_panel.no_passphrase"), theme.font_size_small, theme.text_muted());

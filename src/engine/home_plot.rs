@@ -306,6 +306,14 @@ pub(crate) fn home_went(welcome: &serde_json::Value, plan: &WelcomeHome, told_gu
     Some(crate::gui::pages::where_you_live::went_words(&went, has_home))
 }
 
+/// What whoever arrives reads when the server's ship has its walls or doors elsewhere than ours
+/// (`humanity_ship::same_ship`): others, who go by their own game's walls, may seem to walk through one. Said once on
+/// arriving, not after a lost connection. Pure.
+pub(crate) fn built_otherwise(ship: Option<&ShipStructure>, welcome: &serde_json::Value, plan: &WelcomeHome, arriving: bool) -> Option<&'static str> {
+    let comes_in = arriving && !matches!(plan, WelcomeHome::Refuse { .. });
+    (comes_in && humanity_ship::same_ship::built_otherwise(ship?, &welcome["ship"])).then(|| i18n::t("shared_world.built_otherwise"))
+}
+
 /// What the game knows when a welcome arrives, besides the welcome: the server whose welcome
 /// last stood us where it holds us (`EngineState::home_arrived_on`), the server this welcome
 /// comes from, and where the camera stands (ship metres, the frame the game sends).
@@ -717,6 +725,7 @@ pub(crate) fn forget_shared_world(state: &mut EngineState) {
 /// `forget_shared_world` with a home put away left away: Respawn steps out and joins again at
 /// once (`respawn_through_relay`), and the guest's next welcome would only put it away again.
 fn forget_shared_world_keeping_home(state: &mut EngineState) {
+    state.gui_state.world_people.line.visitor = None;
     state.game_joined = false;
     state.game_welcomed = false;
     state.gui_state.world_people.copresence_active = false;
@@ -765,8 +774,9 @@ pub(crate) fn refuse_shared_world(state: &mut EngineState, sentence: String, lea
     }
     forget_shared_world(state);
     state.copresence_refused = Some(state.gui_state.active_server_key());
-    state.gui_state.world_people.copresence_refused_note = Some(sentence.clone());
-    state.gui_state.shell.pending_notices.push(sentence);
+    let said = crate::gui::areas::world_people::refusal_now(&sentence, &state.gui_state.updates.updater.state).to_string();
+    state.gui_state.world_people.copresence_refused_note = Some(sentence);
+    state.gui_state.shell.pending_notices.push(said);
 }
 
 /// Try the shared world on every server again (a fresh connection, a switch, a world load).
@@ -949,8 +959,9 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
     let memory = plot_memory_after(&plan, state.gui_state.build.ship_structure.as_ref());
     // Whether it makes us a guest the player has not been told about (first-hour audit
     // 2026-10-04, Blocker 1), read before this welcome's own word replaces the last one.
-    let told = guest_notice(&plan, is_arrival(state.home_arrived_on.as_deref(), &server), state.last_welcome)
-        .then(|| guest_arrival(welcome, crate::gui::pages::where_you_live::starts()));
+    let arriving = is_arrival(state.home_arrived_on.as_deref(), &server);
+    let told = guest_notice(&plan, arriving, state.last_welcome).then(|| guest_arrival(welcome, crate::gui::pages::where_you_live::starts()));
+    let walls = built_otherwise(state.gui_state.build.ship_structure.as_ref(), welcome, &plan, arriving).map(String::from);
     state.last_welcome = Some(match &plan {
         WelcomeHome::Refuse { .. } => "refused",
         WelcomeHome::Stay { .. } => "stay",
@@ -967,7 +978,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
         crate::engine::save_slot::set_ship_place(state, plot);
     }
     // Said in the world: over the Characters screen they lay on its columns, whose card of this server says both already (BUG-918).
-    for sentence in home_went(welcome, &plan, told.is_some()).into_iter().chain(told) {
+    for sentence in home_went(welcome, &plan, told.is_some()).into_iter().chain(told).chain(walls) {
         state.gui_state.world_notice(sentence);
     }
     match plan {
@@ -2013,15 +2024,22 @@ pub(crate) fn stand_player_at(world: &mut hecs::World, s: Standing, at: Vec3) {
 }
 
 /// For the recorder's probe (engine/ipc.rs): the plot the home stands on, every plot of the
-/// ship, and where the home's own things are (`home_things_json`), so a rig can check where the
+/// ship (a home with its number, in which order they are given out), and where the home's own things are (`home_things_json`), so a rig can check where the
 /// game put its camera, its home and the other players.
 pub(crate) fn probe_json(ship: Option<&ShipStructure>) -> (serde_json::Value, serde_json::Value) {
+    let rings = ship.map(|s| s.rings.iter().map(|r| (r, r.numbers())).collect::<Vec<_>>()).unwrap_or_default();
+    let number = |id: &str| {
+        let key = humanity_ship::home_cells::PlotKey::of(id)?;
+        let ((row, col), ring, numbers) = rings.iter().find_map(|(r, numbers)| Some((r.row_col(key)?, r, numbers)))?;
+        numbers.get((row * ring.cols + col) as usize).copied().filter(|n| *n > 0)
+    };
     let plot_json = |p: &humanity_ship::ship_structure::Plot| {
         serde_json::json!({
             "id": p.id,
             "kind": p.kind,
             "origin": [p.origin.0, p.origin.1, p.origin.2],
             "size": [p.size.0, p.size.1, p.size.2],
+            "number": number(&p.id),
         })
     };
     let Some(ship) = ship else { return (serde_json::Value::Null, serde_json::json!([])) };
@@ -2541,6 +2559,20 @@ mod tests {
         assert!(!guest_notice(&own, true, None), "{own:?}");
     }
 
+    /// The rig judges who should hold which home by the numbers the game reports (verify-copresence --plots): they are the server's.
+    #[test]
+    fn the_rig_is_told_each_home_s_number() {
+        let server = humanity_ship::ship_structure::ShipPlots::load(&data_dir()).expect("the ship loads");
+        let (_, plots) = probe_json(Some(&booted()));
+        let plots = plots.as_array().expect("a list");
+        let number = |id: &str| plots.iter().find(|p| p["id"] == id).map(|p| p["number"].as_u64());
+        for home in server.nearest_first().take(50) {
+            let n = server.number(&home.id).map(u64::from);
+            assert!(n.is_some() && number(&home.id) == Some(n), "{}: {n:?} on the server, {:?} in the game", home.id, number(&home.id));
+        }
+        assert!(plots.iter().any(|p| p["kind"] == "park" && p["number"].is_null()), "a park has none");
+    }
+
     /// The rig's guest leg (verify-copresence --plots --order guest) knows the build editor's
     /// refusal by the start of this sentence (scripts/lib/copresence-judge.js
     /// GUEST_NO_EDITOR_START): a rewording must change both, or the leg fails for the wrong
@@ -2557,8 +2589,8 @@ mod tests {
         assert!(start.len() > 20 && guest_no_editor().starts_with(start), "the rig looks for {start:?}");
     }
 
-    /// The same for the sentence a guest reads on ARRIVING (`GUEST_ARRIVAL_START`). The rig's guest leg
-    /// fills the shipped ship's homes with scripted households and the game comes in after them all; check guest_told judges that it
+    /// The same for the sentence a guest reads on ARRIVING where homes are free (`shared_world.guest_arrival_pick`). In the rig's guest leg
+    /// the game comes in and picks none; check guest_told judges that it
     /// is told it is a guest by the start of this sentence (copresence-judge.js
     /// GUEST_ARRIVAL_START). Seen red 2026-10-05 with the judge's start changed to "This server
     /// has no plot free": "the rig looks for \"This server has no plot free\"".
@@ -2570,8 +2602,8 @@ mod tests {
             .nth(1)
             .and_then(|s| s.split('"').next())
             .expect("the judge names the sentence's start");
-        assert!(start.len() > 20 && GUEST_ARRIVAL_START.starts_with(start), "the rig looks for {start:?}");
-        let said = guest_arrival(&serde_json::json!({ "home_full": "cabin", "home_free": { "homestead": 2 } }), test_starts());
+        assert!(start.len() > 20, "the rig looks for {start:?}");
+        let said = guest_arrival(&serde_json::json!({ "home_free": { "homestead": 2 } }), test_starts());
         assert!(said.starts_with(start), "the rig looks for {start:?}: {said}");
     }
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "What a server for the shared world costs a month in each part of the world, and how many people it holds at the same moment. Read from the hosts' own pages on the day in `read`, without tax (Latitude.sh and xneelo: with tax). How each number was made: docs/reference/research/2027-01-01-servers-by-region/README.md. `price` is the machine with two disks as the host lists it, `price_usd` the same in dollars; `full_today_usd` and `full_planned_usd` add the traffic of that many people day and night. `people_today` was MEASURED (docs/design/flood-defense.md sections 21 and 22). `people_planned` is an ESTIMATE that waits for building and measuring: never show it without saying so. `planned_price_sure` false: the host only says what its traffic costs \"from\". null: the host does not publish it. `in_stock`: yes, few, no, as the host said that day.",
+  "_comment": "What a server for the shared world costs a month in each part of the world, and how many people it holds at the same moment. Read from the hosts' own pages on the day in `read`, without tax (Latitude.sh and xneelo: with tax). How each number was made: docs/reference/research/2027-01-01-servers-by-region/README.md. `price` is the machine with two disks as the host lists it, `price_usd` the same in dollars; `full_today_usd` and `full_planned_usd` add the traffic of that many people day and night. `people_today` was MEASURED (docs/design/flood-defense.md sections 21 and 22). `people_planned` is an ESTIMATE that waits for building and measuring: never show it without saying so. `planned_price_sure` false: the host only says what its traffic costs \"from\". null: the host does not publish it. `in_stock`: yes, few, no, as the host said that day. `looked_at`: two more machines the operator asked about, with what they cost after the first year (`later_usd`) and who read the page. `full_ship`: the same machine with ONE full mothership on it, all its homes given out: `everybody` online at the same moment day and night, and `one_in_ten` of them; `month_usd` is the machine, its line and the traffic. Also an ESTIMATE (the README's section 4).",
   "rates_to_usd": {
     "date": "2026-12-31",
     "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
@@ -59,7 +59,21 @@
       "planned_line_gbit": 5,
       "planned_price_sure": true,
       "read": "2027-01-01",
-      "source": "https://us.ovhcloud.com/bare-metal/prices/"
+      "source": "https://us.ovhcloud.com/bare-metal/prices/",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 5,
+          "month_usd": 1012
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 5,
+          "month_usd": 1012
+        },
+        "price_sure": true
+      }
     },
     {
       "region": "north-america-east",
@@ -111,7 +125,21 @@
       "planned_line_gbit": 5,
       "planned_price_sure": true,
       "read": "2027-01-01",
-      "source": "https://us.ovhcloud.com/bare-metal/prices/"
+      "source": "https://us.ovhcloud.com/bare-metal/prices/",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 5,
+          "month_usd": 1213
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 5,
+          "month_usd": 1213
+        },
+        "price_sure": true
+      }
     },
     {
       "region": "south-america",
@@ -163,7 +191,21 @@
       "planned_line_gbit": 100,
       "planned_price_sure": true,
       "read": "2027-01-01",
-      "source": "https://www.latitude.sh/pricing"
+      "source": "https://www.latitude.sh/pricing",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 100,
+          "month_usd": 6283
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 100,
+          "month_usd": 3421
+        },
+        "price_sure": true
+      }
     },
     {
       "region": "europe",
@@ -215,7 +257,21 @@
       "planned_line_gbit": 5,
       "planned_price_sure": true,
       "read": "2027-01-01",
-      "source": "https://www.ovhcloud.com/en-ie/bare-metal/prices/"
+      "source": "https://www.ovhcloud.com/en-ie/bare-metal/prices/",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 5,
+          "month_usd": 838
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 5,
+          "month_usd": 838
+        },
+        "price_sure": true
+      }
     },
     {
       "region": "africa",
@@ -267,7 +323,21 @@
       "planned_line_gbit": null,
       "planned_price_sure": null,
       "read": "2027-01-01",
-      "source": "https://www.datapacket.com/server-configuration?region=middle-east-and-africa&location=johannesburg"
+      "source": "https://www.datapacket.com/server-configuration?region=middle-east-and-africa&location=johannesburg",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": null,
+          "month_usd": null
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": null,
+          "month_usd": null
+        },
+        "price_sure": null
+      }
     },
     {
       "region": "india",
@@ -319,7 +389,21 @@
       "planned_line_gbit": 6,
       "planned_price_sure": true,
       "read": "2027-01-01",
-      "source": "https://www.ovhcloud.com/asia/bare-metal/prices/"
+      "source": "https://www.ovhcloud.com/asia/bare-metal/prices/",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 6,
+          "month_usd": 4538
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 2,
+          "month_usd": 1942
+        },
+        "price_sure": true
+      }
     },
     {
       "region": "southeast-asia",
@@ -371,7 +455,21 @@
       "planned_line_gbit": 10,
       "planned_price_sure": false,
       "read": "2027-01-01",
-      "source": "https://www.cherryservers.com/pricing/dedicated-servers/amd-epyc-9575f?billing=37"
+      "source": "https://www.cherryservers.com/pricing/dedicated-servers/amd-epyc-9575f?billing=37",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 10,
+          "month_usd": 1691
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 10,
+          "month_usd": 1446
+        },
+        "price_sure": false
+      }
     },
     {
       "region": "japan",
@@ -423,7 +521,21 @@
       "planned_line_gbit": 10,
       "planned_price_sure": false,
       "read": "2027-01-01",
-      "source": "https://www.cherryservers.com/pricing/dedicated-servers/amd-epyc-9575f?billing=37"
+      "source": "https://www.cherryservers.com/pricing/dedicated-servers/amd-epyc-9575f?billing=37",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 10,
+          "month_usd": 1691
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 10,
+          "month_usd": 1446
+        },
+        "price_sure": false
+      }
     },
     {
       "region": "australia",
@@ -475,7 +587,71 @@
       "planned_line_gbit": 4,
       "planned_price_sure": true,
       "read": "2027-01-01",
-      "source": "https://www.ovhcloud.com/asia/bare-metal/prices/"
+      "source": "https://www.ovhcloud.com/asia/bare-metal/prices/",
+      "full_ship": {
+        "homes": 32010,
+        "everybody": {
+          "people": 32010,
+          "line_gbit": 6,
+          "month_usd": 4615
+        },
+        "one_in_ten": {
+          "people": 3201,
+          "line_gbit": 2,
+          "month_usd": 2019
+        },
+        "price_sure": true
+      }
+    }
+  ],
+  "looked_at": [
+    {
+      "region": null,
+      "city": "East or west of the United States, not said which city",
+      "country": "US",
+      "host": "DreamHost",
+      "machine": "Dedicated, Enhanced",
+      "processor": "AMD EPYC, not said which",
+      "cores": 12,
+      "memory_gb": 64,
+      "line_gbit": null,
+      "traffic_tb": "unlimited",
+      "price": 349,
+      "currency": "USD",
+      "setup": null,
+      "price_usd": 349,
+      "by_the_year_usd": 289,
+      "later_usd": null,
+      "in_stock": null,
+      "people_today": 1400,
+      "people_planned": null,
+      "read": "2027-01-01",
+      "read_by": "us",
+      "source": "https://www.dreamhost.com/hosting/dedicated/"
+    },
+    {
+      "region": "north-america-west",
+      "city": "Phoenix, Arizona",
+      "country": "US",
+      "host": "Namecheap",
+      "machine": "2 x AMD EPYC 7313",
+      "processor": "2 x AMD EPYC 7313",
+      "cores": 32,
+      "memory_gb": 128,
+      "line_gbit": 1,
+      "traffic_tb": "unlimited",
+      "price": 283.74,
+      "currency": "USD",
+      "setup": null,
+      "price_usd": 284,
+      "by_the_year_usd": 170.24,
+      "later_usd": 283.74,
+      "in_stock": null,
+      "people_today": 1400,
+      "people_planned": 3800,
+      "read": "2027-01-01",
+      "read_by": "the operator",
+      "source": "https://www.namecheap.com/hosting/dedicated-servers/"
     }
   ]
 }

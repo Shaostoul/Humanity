@@ -234,6 +234,12 @@ fn faces_view(t: &wgpu::Texture, base: u32, mip: u32) -> wgpu::TextureView {
 }
 
 impl RoomCaptures {
+    /// Every room's picture is of another hour (room_day.rs), or nothing may outlive its frame: each is drawn anew.
+    pub(super) fn forget(&mut self) {
+        self.slots.iter_mut().for_each(|s| *s = None);
+        self.work = None;
+    }
+
     pub fn new(device: &wgpu::Device) -> Self {
         let empty = cube_texture(device, "Room Pictures (none)", 1, 6, 1, wgpu::TextureUsages::empty());
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("Room Picture Shader"), source: wgpu::ShaderSource::Wgsl(SHADER.into()) });
@@ -416,8 +422,7 @@ impl Renderer {
         let lamps_seen = lamps_now(&self.cur_lights);
         let r = &mut self.reflect.rooms;
         if !reuse {
-            r.slots.iter_mut().for_each(|s| *s = None);
-            r.work = None;
+            r.forget();
         }
         seat(&mut r.slots, &rooms, &order);
         for s in r.slots.iter_mut().flatten().filter(|s| s.ready) {

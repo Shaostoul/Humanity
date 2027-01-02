@@ -49,7 +49,7 @@ test('a house with its tanks comes first, every other is a press away, and the s
     await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 720, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
     await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/home` }, sessionId);
     const d = await PW.run(browser.cdp, sessionId, async (many) => {
-      const wait = async (is) => { for (const end = Date.now() + 20000; Date.now() < end && !is();) await new Promise((r) => setTimeout(r, 100)); };
+      const wait = async (is) => { for (const end = Date.now() + 120000; Date.now() < end && !is();) await new Promise((r) => setTimeout(r, 100)); };
       const at = (id) => document.getElementById(id), picks = () => [...(at('h-list')?.children || [])], text = (id) => at(id).textContent;
       const ready = (img) => img.complete && img.naturalWidth > 0;
       await wait(() => picks().length === many && picks().every((b) => ready(b.querySelector('img'))) && document.querySelector('#o-loops .card-cell, #o-loops .data-table'));

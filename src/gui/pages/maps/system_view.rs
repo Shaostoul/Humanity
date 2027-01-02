@@ -36,7 +36,7 @@ use super::labels::{self, LabelOffer};
 use super::orbits;
 use super::overlays::{self, Band};
 use super::sky_events::{detect_sky_events, scan_upcoming_sky_events, ConjunctionTightness};
-use super::time_bar::{current_real_time_seconds_since_j2000, draw_time_controls};
+use super::time_bar::{draw_time_controls, sky_now};
 use super::you_layer::{self, WorldDrawn};
 use super::{body_name, body_type_word, controls, format_km, format_with_commas};
 
@@ -60,13 +60,13 @@ struct Drawn<'a> {
 // ─────────────────────── System view ────────────────────────────────────────
 
 pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    // ── Initialize sim_time to current real-world time on first open
-    //    so the user immediately sees today's planetary configuration
-    //    (operator 2026-05-10). While Live (the default since Maps
+    // ── Initialize sim_time to the sky's now on first open so the user
+    //    immediately sees today's planetary configuration (operator
+    //    2026-05-10; in a world, the world's today). While Live (the default since Maps
     //    increment 1) the feed keeps it on the engine's own sky clock
     //    instead; `controls::advance` runs the page's clock when detached. ──
     if !state.tools.maps.sim_time_initialized {
-        state.tools.maps.sim_time_seconds = current_real_time_seconds_since_j2000();
+        state.tools.maps.sim_time_seconds = sky_now(&state.tools.maps);
         state.tools.maps.sim_time_initialized = true;
     }
 
@@ -117,9 +117,10 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
     // ── Sky events: conjunctions and eclipses now, and the cached forward
     //    scan (re-run only when the clock has moved 12 h, at most every
-    //    300 ms of wall time). ──
-    let (conjunctions, eclipse) = detect_sky_events(sim_time);
-    {
+    //    300 ms of wall time), while their switch is on. ──
+    let sky_on = overlays::showing(state, "sky_events", band);
+    let (conjunctions, eclipse) = if sky_on { detect_sky_events(sim_time) } else { (Vec::new(), None) };
+    if sky_on {
         let drifted = !state.tools.maps.upcoming_scan_origin.is_finite() || (sim_time - state.tools.maps.upcoming_scan_origin).abs() > 12.0 * 3600.0;
         let wall_ok = state.tools.maps.upcoming_last_scan.map(|t| t.elapsed().as_millis() >= 300).unwrap_or(true);
         if drifted && wall_ok {
@@ -146,7 +147,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    painted last. ──
     let mut placer = LabelPlacer::new(rect.shrink(2.0), LABEL_GAP);
     placer.reserve(Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 64.0)));
-    let hud = Hud::layout(ui, theme, state, rect, &proj, (sim_time, &conjunctions, eclipse.as_ref()));
+    let hud = Hud::layout(ui, theme, state, rect, &proj, sky_on.then_some((sim_time, &conjunctions, eclipse.as_ref())));
     let cards = [level_picker::CARD, super::search::CARD];
     for r in hud.rects().into_iter().chain(cards.into_iter().filter_map(|c| floating_card::drawn_rect(ui.ctx(), c))) {
         placer.reserve(r);
@@ -651,3 +652,7 @@ pub(super) fn toggle_tracked_body(current: Option<&str>, clicked_body_id: &str) 
 pub(super) fn focus_should_clear_tracking(tracked: Option<&str>, focus_id: &str) -> bool {
     tracked != Some(focus_id)
 }
+
+#[cfg(test)]
+#[path = "system_view_tests.rs"]
+mod tests;

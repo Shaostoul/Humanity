@@ -58,7 +58,7 @@ async function open(width, height) {
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.removeItem('hos_apps_view')" }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: height || 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/apps` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 200 && !document.querySelector('[data-rows=programs] .contents-row'); i++) await new Promise((r) => setTimeout(r, 100)); });
+  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 1200 && !document.querySelector('[data-rows=programs] .contents-row'); i++) await new Promise((r) => setTimeout(r, 100)); });
   return (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
 }
 

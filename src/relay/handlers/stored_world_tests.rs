@@ -18,28 +18,29 @@ fn meals(world: &GameWorld) -> Vec<f64> {
     all
 }
 
-/// A world two days old: Ann and Bob in it, 37 meals in every store, the lamps of a ring out.
-fn lived_in() -> (GameWorld, u64, u64) {
+/// A world two days old: Ann and Bob in it, 37 meals in every store, the lamps of a ring out. And one of its crew.
+fn lived_in() -> (GameWorld, u64) {
     let mut world = GameWorld::new();
     world.game_time = 2.0 * DAY;
     for e in world.entities.values_mut().filter(|e| e.entity_type == "food_store") {
         e.components["meals"] = serde_json::json!(37.0);
     }
-    let (ann, bob) = (world.spawn_player(ANN, [80.0, 1.7, 40.0]), world.spawn_player(BOB, [81.0, 1.7, 40.0]));
-    world.entities.get_mut(&ann).unwrap().components["xp"] = serde_json::json!(120);
+    world.spawn_player(ANN, [80.0, 1.7, 40.0]);
+    world.spawn_player(BOB, [81.0, 1.7, 40.0]);
     assert!(world.air_fail("lamps_out", 0));
     assert!(meals(&world).len() >= 2, "the shipped ship has its stores");
-    (world, ann, bob)
+    let crew = world.entities.things().iter().find(|(_, e)| e.components.get("chore_agent").is_some()).map(|(id, _)| *id);
+    (world, crew.expect("the shipped ship has its crew"))
 }
 
-/// ONE THING THAT CANNOT BE READ COSTS THAT THING: Bob is stored turned by an infinite angle. The clock, the stores, the
-/// air and Ann's progress are back, nobody gets an id that was given out before, the owner is told, and the row is kept
+/// ONE THING THAT CANNOT BE READ COSTS THAT THING: one of the crew is stored turned by an infinite angle. The clock, the stores and the
+/// air are back, nobody gets an id that was given out before, the owner is told, and the row is kept
 /// as it was after the next save has written over it.
 #[test]
 fn one_thing_that_cannot_be_read_costs_that_thing() {
     let db = Storage::open_temp("stored_world_one");
-    let (mut world, _, bob) = lived_in();
-    world.entities.get_mut(&bob).unwrap().rotation[1] = f32::INFINITY;
+    let (mut world, crew) = lived_in();
+    world.entities.get_mut(&crew).unwrap().rotation[1] = f32::INFINITY;
     world.save_to_db(&db).unwrap();
     let broken = text(&db, GameWorld::PERSIST_KEY);
 
@@ -49,7 +50,6 @@ fn one_thing_that_cannot_be_read_costs_that_thing() {
     assert_eq!(after.game_time, 2.0 * DAY, "the clock");
     assert!(meals(&after).iter().all(|m| *m == 37.0), "the stores: {:?}", meals(&after));
     assert_eq!(after.air_events, world.air_events, "the air");
-    assert_eq!(db.load_player_progress(ANN).unwrap().map(|p| p.xp), Some(120), "Ann's progress");
     assert!(after.spawn_player("cc03", [80.0, 1.7, 40.0]) >= world.next_entity_id, "an id that was given out before");
     after.save_to_db(&db).unwrap();
     assert_eq!(text(&db, &unread_key()), broken, "what could not be read is kept as it was");
@@ -104,7 +104,15 @@ fn with_no_copy_the_clock_and_the_ids_still_go_on() {
 #[test]
 fn an_erased_account_stands_in_no_stored_world() {
     let db = Storage::open_temp("stored_world_erase");
-    lived_in().0.save_to_db(&db).unwrap();
+    let (world, _) = lived_in();
+    world.save_to_db(&db).unwrap();
+    assert!(!text(&db, GameWorld::PERSIST_KEY).unwrap().contains(ANN), "nobody aboard is stored");
+    // As until 2027-01-01, when a save wrote down who was aboard.
+    let mut older: Value = serde_json::from_str(&text(&db, GameWorld::PERSIST_KEY).unwrap()).unwrap();
+    for (id, e) in world.entities.people() {
+        older["entities"][id.to_string()] = serde_json::to_value(e).unwrap();
+    }
+    db.save_game_world(GameWorld::PERSIST_KEY, &older.to_string(), world.game_time, world.next_entity_id).unwrap();
     db.copy_game_world(GameWorld::PERSIST_KEY, &unread_key()).unwrap();
     db.save_game_world("cut off", &format!(r#"{{"entities":{{"7":{{"owner":"{ANN}""#), 0.0, 1).unwrap();
 

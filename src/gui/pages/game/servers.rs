@@ -132,11 +132,13 @@ pub(crate) fn take_answer(state: &mut GuiState) {
     known.fetched_at = Some(std::time::Instant::now());
 }
 
-/// The one line of a server's card: how many are in its world, or why that is not known.
+/// The one line of a server's card: how many are in its world, or why that is not known. With nobody in it, only that it runs:
+/// "0 people" told a newcomer to go away.
 pub fn line(state: &GuiState, row: &Row) -> String {
     match info(state, row) {
         None => t("game.asking").to_string(),
         Some(i) if i.silent => t("game.silent").to_string(),
+        Some(i) if i.game_players == 0 => t("game.running").to_string(),
         Some(i) => tn("game.in_world", i.game_players as i64, &[("online", &i.users_online)]),
     }
 }

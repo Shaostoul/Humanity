@@ -54,7 +54,7 @@ buildable piece with its files), then organising and voting, then the market, an
   one person, one vote. **2026-12-08:** the operator chose one member, one vote with no money in it
   (2026-11-30, question 8); organisation decisions are being designed and reviewed, not built (O1).
 - **The market** works on a phone (6 layout faults in the app, none on the website); payment stays
-  outside the app. **Money** (the wallet is a Solana cryptocurrency wallet) is out of scope for the
+  outside the app. **Money** is out of scope for the
   pilot.
 - **The website is today's lighter door for prepaid phones**: about 3.3 MB on a first visit when
   this was written, about 1 MB since both servers began compressing scripts and styles on
@@ -471,10 +471,14 @@ Ranked by how much each stops a person using it as their everyday chat.
   download, or the website chat, with a line for iPhones; the app's button hands over
   `humanityos://join?...`, which a router driven by `data/links/kinds.json` checks
   (`src/links/mod.rs`, `src/links/join.rs`). The app asks "Join <name>?" and connects only on yes;
-  during the first run the link fills the server step. It is a custom scheme opened from that page,
+  during the first run the yes chooses the server, which the chat then connects to once the person
+  has joined (since 2027-01-01; it filled the server step before). It is a custom scheme opened from that page,
   not a verified App Link, on purpose: an APK cannot name a village server's address before the
   server exists (section 13 gives the reasons; App Links stay the upgrade).
-- **Built 2026-12-08: (b).** The first run opens on a language step in both apps, before the
+- **Built 2026-12-08: (b).** (Checked against the code 2027-01-01: the website's welcome step,
+  `web/pages/start-app.js`, now takes the browser's language itself, since its guide opens from
+  Help only; and the app's first run is one window, `src/gui/pages/title_begin.rs`: the languages at
+  its top, then the name and Join. What follows is how it was built.) The first run opens on a language step in both apps, before the
   storage chooser and the welcome: every language file by its own name ("Español", "日本語"), from
   the files themselves (`humanity_core::i18n::languages`; on the website `i18n.languages()`, which
   `scripts/gen-i18n.js` writes from `data/i18n/*.json`), and one line saying a word not translated
@@ -624,10 +628,8 @@ v0.1589.0.
 
 ## 4. Money (last, briefly)
 
-The Wallet page is a Solana cryptocurrency wallet (swaps, staking, NFTs; FEATURES "Wallet and
-Funding"); the market records a sale and moves no money. Neither replaces a local money service.
-Anything that moves money carries laws and platform rules (iPhone apps from an individual may not
-carry the wallet, platforms.md), so it starts with a dated finding
+The market records a sale and moves no money, and the Solana wallet was removed on 2027-01-01 (wallet.md).
+Anything that moves money carries laws and platform rules (platforms.md), so it starts with a dated finding
 ([findings README](../reference/findings/README.md)), after chat, organising and the market.
 Nothing started by 2026-12-08.
 

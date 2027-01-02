@@ -204,7 +204,10 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
         let p = part(role);
         let Shape::Underside { hangar_m, hangars, r_in, r_out, .. } = p.shape else { panic!("{role} is the underside") };
         assert_eq!((p.kind.as_str(), hangar_m, hangars), (kind, 55.0, want));
-        assert!((r_out - r_in - 13.0).abs() < 1e-9, "{role} is 13 m tall");
+        assert!((r_out - r_in - 13.0 - 1.2).abs() < 1e-9, "{role} is 13 m clear, and its air goes up 1.2 m more between the girders");
+        // The deck stops at its plate: were it drawn to the girders' feet, they would be hidden from everybody under them (BUG-958).
+        let Shape::Ring { r_out: plate, .. } = part("deck").shape else { panic!("the deck is a ring") };
+        assert!((plate - r_in).abs() < 1e-9, "{role} reaches the deck's plate");
     }
     // No hangar, one hall; a hangar past a row pair stops at one.
     assert_eq!(g.underside_bands(0.0, false), vec![(0.0, g.length_m)]);
@@ -347,13 +350,10 @@ fn ship_gen_the_first_rings_front_wall_is_glass_over_a_promenade() {
         let Shape::Ring { r_in, .. } = by_id(&format!("{id}.edge_wall")) else { panic!("an edge wall is a ring") };
         assert_eq!(r_in, top, "{id}'s steel reaches in to here");
     }
-    // With no mast ahead of it the whole ship still starts at 0: the ring stands aft of its bowed wall
-    // and its bars. (The mast reaches 825 m ahead: mast.rs's tests.)
+    // Nothing leads the rings, so the whole ship starts at its glass: the ring stands aft of its bowed wall and its bars.
     let Shape::FrontBars { width_m, gap_m, pitch_m, .. } = by_id("car0.ring0.fore.front_bars") else { panic!("bars") };
     let mut o = d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1.clone();
-    o.head = Head::None;
-    let open = generate("steel_ship", &o, &d.rules, &d.bow);
-    assert!(open.extent().0.abs() < 1e-9 && (open.rings[0].x0 - (4.5 + gap_m + width_m)).abs() < 1e-9, "{:?} {}", open.extent(), open.rings[0].x0);
+    assert!(p.extent().0.abs() < 1e-9 && (p.rings[0].x0 - (4.5 + gap_m + width_m)).abs() < 1e-9, "{:?} {}", p.extent(), p.rings[0].x0);
     // The bars hold: the air's push on 2 m of glass times the wall's 27.25 m radius, 5.52 MN, needs
     // 14.1 cm of the roof steel; a centimetre less than the 15 they have would not do.
     let f = sizing::front_wall(&d.rules, v.spring_m);
@@ -462,8 +462,8 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// its bow is open (the operator: "Also, let's only have one disc. That way one side of the ship is
 /// always open with a place to see stars or the planet."). As the rules ship, 1.16's: dry, the disc
 /// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL were it one plate, the size it had for 10 t/m2 of
-/// water), 60 m deep since 2026-12-24, with no skirt and no collar. 5,515 m long without its mast and the
-/// cooling blades on its back, the frame 26 Mt, the spine 14, the ship 0.93 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21, when it was 0.91: the
+/// water), 60 m deep since 2026-12-24, with no skirt and no collar. 5,515 m long without the
+/// cooling blades on its back, the frame 26 Mt, the ship 0.92 Gt (0.93 with the spine it had until 2027-01-01; 1.18: 0.72, before question 39's roof). Measured 2026-12-21, when it was 0.91: the
 /// hull 455 Mt, its band's end walls up to the gutters included, the floor and soil 305, the roof
 /// 101 (question 39's 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof),
 /// the air 5. Until question 39 the roof was a judgement of 0.3 t a square metre of floor, 23 Mt,
@@ -479,14 +479,14 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let d = data();
     let order = &d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1;
-    assert_eq!((order.head, order.tail), (Head::Mast, Tail::Disc), "the bow open round its mast, one disc at the stern");
+    assert_eq!((order.head, order.tail), (Head::None, Tail::Disc), "the bow open, one disc at the stern");
     let ring_of = |p: &ShipPlan, id: &str| match p.parts.iter().find(|q| q.id == id).unwrap_or_else(|| panic!("{id}")).shape {
         Shape::Ring { x0, x1, r_in, r_out } => (x0, x1, r_in, r_out),
         _ => panic!("{id} is a ring"),
     };
-    // Nothing stands ahead of the first ring but the mast, which leaves the bow open (mast.rs's tests).
+    // Nothing stands ahead of the first ring.
     let no_fore = |p: &ShipPlan| p.parts.iter().filter(|q| q.id.starts_with("fore_disc") || q.id.contains("locomotive")).map(|q| q.id.clone()).collect::<Vec<_>>();
-    let reach = d.rules.mast.reach_m(d.rules.structure.roof_panes_m);
+    let bow_m = sizing::front_wall(&d.rules, order.shape.vaults().expect("a glass roof").spring_m).depth_m(&d.rules);
 
     // As shipped: a dry disc, its frame alone.
     let dry = plan(&d, "steel_ship");
@@ -495,8 +495,8 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let wet_parts: Vec<&str> = dry.parts.iter().map(|q| q.id.as_str()).filter(|id| id.ends_with(".disc_water") || id.ends_with(".skirt") || id.starts_with("collar")).collect();
     assert!(wet_parts.is_empty(), "no water, skirt or collar: {wet_parts:?}");
     assert!(no_fore(&dry).is_empty(), "nothing ahead of the first ring: {:?}", no_fore(&dry));
-    // The first ring begins the ship behind the mast's 825 m, its glass front bowed out 4.71 m: the bow is open.
-    assert!((dry.rings[0].x0 - reach).abs() < 1e-9 && dry.extent().0.abs() < 1e-9, "the mast, then the first ring: {} {}", dry.rings[0].x0, dry.extent().0);
+    // The first ring begins the ship, its glass front bowed out 4.71 m: the bow is open.
+    assert!((dry.rings[0].x0 - bow_m).abs() < 1e-9 && dry.extent().0.abs() < 1e-9, "the glass front, then the first ring: {} {}", dry.rings[0].x0, dry.extent().0);
     let (a0, a1, ai, ao) = ring_of(&dry, "stern_disc.disc_frame");
     assert!(ai == 0.0 && (ao - 2377.4).abs() < 1e-9, "the disc's frame, 2,377 m in radius");
     assert!((a1 - a0 - 60.0).abs() < 1e-9, "the disc is 60 m deep, not {} m", a1 - a0);
@@ -512,8 +512,8 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 27.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
     let m = &dry.figures.mass;
     assert_eq!(m.discs_back_t, 8.0 * (1_112_500.0 + 400_000.0), "eight tanks of water and eight of liquid air");
-    let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t + m.spine_t;
-    assert!((all / 1e6 - 933.0).abs() < 4.0, "the ship: {all} t");
+    let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t;
+    assert!((all / 1e6 - 919.0).abs() < 4.0, "the ship: {all} t");
 
     // With 3.22.5's 10 m of water.
     let mut rules = d.rules.clone();
@@ -532,57 +532,39 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert!((s1 - af0).abs() < 1e-9 && (s1 - s0 - 120.0).abs() < 1e-9 && (si - 2367.4).abs() < 1e-9 && (so - 2377.4).abs() < 1e-9, "the skirt back over the last ring");
     let (c0, c1, ci, co) = ring("collar0.collar");
     assert!(((c0 + c1) / 2.0 - (r0.x1 + r1.x0) / 2.0).abs() < 1e-9 && (c1 - c0 - 120.0).abs() < 1e-9 && (ci, co) == (si, so), "the collar over the gap between the rings");
-    assert!((f.ship_length_m - (p.rings[1].x1 - p.rings[0].x0) - reach - (aw1 + 435.0 - r1.x1)).abs() < 1e-9, "the mast, the rings, the disc and its blades: {} m", f.ship_length_m);
+    assert!((f.ship_length_m - (p.rings[1].x1 - p.rings[0].x0) - bow_m - (aw1 + 435.0 - r1.x1)).abs() < 1e-9, "the glass front, the rings, the disc and its blades: {} m", f.ship_length_m);
     assert_eq!((f.length_without_head_m - 435.0).round(), 5525.0, "the disc is no head: it counts in the length");
     let discs = f.mass.discs_water_t + f.mass.discs_frame_t;
     assert_eq!((discs / 1e6).round(), 240.0, "the disc, skirt and collar: {discs} t");
-    let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs + f.mass.spine_t;
-    assert!((all / 1e6 - 1148.0).abs() < 4.0, "the ship: {all} t");
+    let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs;
+    assert!((all / 1e6 - 1134.0).abs() < 4.0, "the ship: {all} t");
 }
 
-/// THE SPINE (master plan 3.22.4, 1.19 and 1.26, 2026-12-23): a train that ends in a disc has one still
-/// tube down its axis, 300 m across with a wall of 0.35 m, from its first ring's open end, closed
-/// there, to the disc. Nothing of the hub or the bearings stands inside it, and a ring's spokes and
-/// lifts have room side by side where they meet its bearing: round the 60 m hub of before, 111
-/// spokes 4 m wide had 188 m to share. It weighs about 14 Mt. An order without a disc, or with
-/// rings too narrow for it, has none, and its hub stands round the axis as it did.
+/// THE OPEN MIDDLE (master plan 1.32, 2027-01-01; the operator on the spine: "Yeah, might as well."): between its rings'
+/// gutters the steel ship holds nothing at all, from its bow to its disc, so that a smaller colony ship can fly in. No
+/// spine, mast, hub, bearing, spoke or lift to the axis is laid, its rings stand 80 m apart as they did, and the way in is
+/// 4.5 km wide: a sister ship of 48 blocks, 3.5 km across, has 495 m of room all round. Rings closed with end caps keep their hub.
 #[test]
-fn ship_gen_one_spine_runs_from_the_open_end_to_the_disc() {
+fn ship_gen_the_middle_is_open_from_the_bow_to_the_disc() {
     let d = data();
     let p = plan(&d, "steel_ship");
-    let ring = |id: &str| match p.parts.iter().find(|q| q.id == id).unwrap_or_else(|| panic!("{id}")).shape {
-        Shape::Ring { x0, x1, r_in, r_out } => (x0, x1, r_in, r_out),
-        _ => panic!("{id} is a ring"),
+    let disc = p.parts.iter().find(|q| q.role == "disc_frame").expect("the disc").shape.clone();
+    let Shape::Ring { x0: face, .. } = disc else { panic!("the disc is a ring") };
+    let inner = |s: &Shape| match *s {
+        Shape::Ring { r_in, .. } | Shape::RingsAlong { r_in, .. } | Shape::BarsAround { r_in, .. } | Shape::UnderPaths { r_in, .. } | Shape::Posts { r_in, .. } => r_in,
+        Shape::Cells { r_in, .. } | Shape::CellCores { r_in, .. } | Shape::Underside { r_in, .. } | Shape::FrontGlass { r_in, .. } | Shape::FrontBars { r_in, .. } => r_in,
+        Shape::Vaults { spring_r, rise_m, .. } => spring_r - rise_m,
+        Shape::Arches { spring_r, rise_m, gap_m, depth_m, .. } => spring_r - rise_m - gap_m - depth_m,
+        Shape::Fittings { .. } => 0.0,
     };
-    let (x0, x1, r_in, skin) = ring("spine.spine");
-    assert_eq!((x0, x1), (p.rings[0].x0, ring("stern_disc.disc_frame").0), "from the open end to the disc");
-    assert!(skin == 150.0 && (skin - r_in - 0.35).abs() < 1e-9, "{r_in} to {skin} m");
-    let end = ring("spine.spine_end");
-    assert_eq!((end.0, end.2, end.3), (x0, 0.0, r_in), "its fore end is closed");
-    let t = p.figures.mass.spine_t;
-    assert!((14.0e6..14.6e6).contains(&t), "{t} t");
-    for q in p.parts.iter().filter(|q| q.id.contains(".hub") || ["bearing", "spokes", "spoke_lifts"].contains(&q.role)) {
-        let (inner, across) = match q.shape {
-            Shape::Ring { r_in, .. } => (r_in, 0.0),
-            Shape::BarsAround { r_in, count, width_m, .. } => (r_in, count as f64 * width_m),
-            _ => panic!("{}", q.id),
-        };
-        assert!(inner >= skin, "{} reaches {inner} m from the axis, into the spine", q.id);
-        assert!(across < 2.0 * std::f64::consts::PI * inner, "{}: {across} m of them side by side, {inner} m out", q.id);
+    for q in p.parts.iter().filter(|q| parts::shape_extent(&q.shape, &p.rings).0 < face - 1e-9) {
+        assert!(inner(&q.shape) > 2250.0, "{} stands {} m from the axis, in the way in", q.id, inner(&q.shape));
     }
-    assert_eq!(ring("car0.hub0.hub_motors_and_data").2, skin, "the hub stands on its skin");
-
-    // No disc, no spine; nor on rings too narrow for it. The hub is then the axis's own.
-    let none = |p: &ShipPlan| {
-        assert!(!p.parts.iter().any(|q| q.id.starts_with("spine.")) && p.figures.mass.spine_t == 0.0, "{} has a spine", p.order_id);
-        let hub = p.parts.iter().find(|q| q.role == "hub_motors_and_data").expect("a hub");
-        assert!(matches!(hub.shape, Shape::Ring { r_in: 0.0, .. }), "{}: {:?}", p.order_id, hub.shape);
-    };
-    none(&plan(&d, "sector_car"));
-    none(&plan(&d, "drum1_train"));
-    let mut narrow = d.orders.iter().find(|(i, _)| i == "sector_car").expect("the sector car").1.clone();
-    narrow.tail = Tail::Disc;
-    none(&generate("narrow", &narrow, &d.rules, &d.bow));
+    assert!((p.rings[1].x0 - p.rings[0].x1 - 80.0).abs() < 1e-9, "the still ring's room between the rings");
+    for id in ["sector_car", "drum1_train"] {
+        let hub = plan(&d, id).parts.iter().find(|q| q.role == "hub_motors_and_data").expect("a hub").shape.clone();
+        assert!(matches!(hub, Shape::Ring { r_in: 0.0, .. }), "{id}: {hub:?}");
+    }
 }
 
 #[test]
@@ -1078,38 +1060,8 @@ fn ship_gen_the_undersides_ways_fit_together() {
     }
     // A ring without trams has none of it.
     let small = plan(&d, "sector_car");
-    let ways = ["fire_walls", "hall_roads", "round_line", "axis_lanes", "edge_wall_lifts"];
+    let ways = ["fire_walls", "hall_roads", "round_line", "axis_lanes"];
     assert!(!small.parts.iter().any(|q| ways.contains(&q.role)), "the sector car's underside is a hall and strips alone");
-}
-
-/// THE EDGE WALL'S LIFTS (home-grid.md 12.7, 2026-12-22): at the end where each ring meets the hub,
-/// and no other, one lift beside the foot of every lift to the axis, clear of it and under a metre
-/// off, from the underside's floor to where that lift starts; against the edge wall's inside, within
-/// the 6 m end street, with room to pass.
-#[test]
-fn ship_gen_a_lift_climbs_the_edge_wall_to_each_lift_to_the_axis() {
-    let d = data();
-    let p = plan(&d, "steel_ship");
-    let s = &d.rules.structure;
-    for (ring, end) in [(0, "aft"), (1, "fore")] {
-        let rp = &p.rings[ring];
-        let part = |role: &str| {
-            let here: Vec<&Part> = p.parts.iter().filter(|q| q.role == role && p.ring_of(&q.id) == Some(ring)).collect();
-            assert_eq!(here.iter().map(|q| q.id.as_str()).collect::<Vec<_>>(), [format!("{}.{end}.{role}", rp.id)]);
-            here[0].shape.clone()
-        };
-        let Shape::BarsAround { count, r_out: foot, .. } = part("spoke_lifts") else { panic!("lifts to the axis are bars") };
-        let Shape::Posts { x0, count_along, count_around, phase, width_m, r_in, r_out, .. } = part("edge_wall_lifts") else { panic!("the wall's lifts are posts") };
-        assert_eq!((count_along, count_around, r_in), (1, count, foot), "one beside each, up to its foot");
-        assert!((r_out - (rp.radius_m + d.rules.stack.deck_m + d.rules.stack.underside_m)).abs() < 1e-9, "from the underside's floor");
-        let gap = phase * foot - (s.spoke_lift_width_m + width_m) / 2.0;
-        assert!(gap > 0.0 && gap < 1.0, "{gap} m between the two shafts");
-        let Shape::Ring { x0: w0, x1: w1, .. } = p.parts.iter().find(|q| q.id == format!("{}.{end}.edge_wall", rp.id)).expect("the wall").shape else { panic!("a wall is a ring") };
-        // How far the shaft reaches in from the wall, and what is left of the end street.
-        let (from, to) = if end == "aft" { (w0 - (x0 + width_m / 2.0), w0 - (x0 - width_m / 2.0)) } else { (x0 - width_m / 2.0 - w1, x0 + width_m / 2.0 - w1) };
-        let street = rp.grid.row_x(&d.rules, 0) - (w1 - w0);
-        assert!(from.abs() < 1e-9 && street - to >= 1.5, "the shaft stands {from} to {to} m off the wall in a street of {street} m");
-    }
 }
 
 /// A ring whose blocks three does not divide keeps its lines evenly round, under cross paths; a

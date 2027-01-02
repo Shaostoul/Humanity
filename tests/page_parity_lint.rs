@@ -179,6 +179,36 @@ const PARITY_PAIRS: &[ParityPair] = &[
         ],
     },
     ParityPair {
+        page: "Market (the shelf of real products)",
+        native: &["src/gui/pages/real_products.rs"],
+        web: &["web/pages/real-products.js"],
+        data_file: "products/makers.json",
+        reads: &[
+            ("src/gui/pages/real_products.rs", "(data_dir, \"products/makers.json\")"),
+            ("web/pages/real-products.js", "read('products/makers.json')"),
+        ],
+    },
+    ParityPair {
+        page: "Market, Votes, Watch and Music with nothing in them (what each is for, one example)",
+        native: &["src/gui/widgets/empty_page.rs"],
+        web: &["web/shared/empty-page.js"],
+        data_file: "gui/empty_pages.json",
+        reads: &[
+            ("src/gui/widgets/empty_page.rs", "(data_dir, \"gui/empty_pages.json\""),
+            ("web/shared/empty-page.js", "fetch('/data/gui/empty_pages.json')"),
+        ],
+    },
+    ParityPair {
+        page: "Votes (the votes that are ready to be opened)",
+        native: &["src/gui/pages/votes_open.rs"],
+        web: &["web/pages/votes-open.js"],
+        data_file: "governance/first_votes.json",
+        reads: &[
+            ("src/gui/pages/votes_open.rs", "const FILE: &str = \"governance/first_votes.json\";"),
+            ("web/pages/votes-open.js", "fetch('/data/governance/first_votes.json'"),
+        ],
+    },
+    ParityPair {
         page: "Donate (its pictures, giving without money)",
         native: &["src/gui/donate_data.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
         web: &["web/pages/donate-app.js"],
@@ -230,6 +260,9 @@ const PARITY_PAIRS: &[ParityPair] = &[
             ("src/gui/donate_data.rs", "(data_dir, \"donate/wishlist.json\")"),
             ("src/engine/engine_boot.rs", "crate::gui::load_donate_giving(&data_dir)"),
             ("web/pages/donate-giving.js", "shipped('wishlist.json', words)"),
+            // A wish of several things names its list of parts (donate/parts/<id>.json) itself.
+            ("src/gui/donate_data.rs", "(data_dir, &format!(\"donate/parts/{id}.json\"))"),
+            ("web/pages/donate-giving.js", "shipped(`parts/${id}.json`, words)"),
         ],
     },
     ParityPair {

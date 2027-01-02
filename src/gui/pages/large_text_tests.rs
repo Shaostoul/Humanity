@@ -1,4 +1,4 @@
-//! The pages at Settings > Basics > Font Size 200% on the operator's TV, with the four corners
+//! The pages at Settings > Look and language > Font Size 200% on the operator's TV, with the four corners
 //! (2026-12-25: he introduces the app with pictures at that size, and on several pages things ran
 //! under the corners, over each other or off the screen). 2560 x 1440 at 200% is 1280 x 720 points,
 //! so what holds here holds for any window that size. Each page is drawn as the app draws it: the

@@ -8,7 +8,6 @@
         "Your identity on HumanityOS is a cryptographic keypair generated on your device the first time you open the chat. No sign-up: no username, no password, no email.",
         "The key is <strong>self-custody</strong>: only you have it. Losing it means losing access, so back it up with the 24-word recovery phrase in Settings.",
         "<strong>Your name</strong> is what other people see beside your messages. Change it in Settings > Account, or by typing /nick and the new name in a room, up to five times a day. It can be written in any alphabet, one alphabet to a name, with numbers, - and _, up to 24 characters; a space becomes a dash. A name that could be taken for somebody else's on that server is refused, with the reason. Your older messages show the new name too, and your old name stays yours, so nobody else can take it.",
-        "Your wallet is made from the same recovery phrase, under a label of its own, so one phrase backs up both, yet the wallet's key is never your identity's.",
         "<strong>Look someone up</strong>, on the People page (in the desktop app and on the website): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
         "You can move between servers, reinstall the app, or switch devices: enter your recovery phrase and you are yourself again."
       ]
@@ -23,16 +22,6 @@
         "<strong>Friends:</strong> two people who follow each other are friends at once, with nothing to accept. A request from somebody you do not follow waits under Requests in Settings > Safety (on the website, the Safety button under your name in the chat), where you press Accept or Ignore.",
         "<strong>Block</strong>, in a message's menu, on a person's profile or in your conversation with them, hides everything from somebody. They are not told. Every device you use with the same recovery phrase blocks them too, also one you set up later. Settings > Safety lists the people you blocked, by the name they had then, with Unblock beside each. Anyone you blocked before the end of December 2026 has to be blocked once more.",
         "<strong>In the game</strong>, only your friends see your name over your head, until you choose otherwise in Settings > Safety, in the row Your name in the world. To everybody else you are \"Somebody\". To block or report a person there, face them, press E, and press <strong>Block</strong> or <strong>Report</strong> on the card that opens. It works for somebody whose name you cannot see too."
-      ]
-    },
-    "wallet": {
-      "title": "The wallet",
-      "body": [
-        "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
-        "On the website, the Wallet page shows your address, your SOL and USDC balances and your newest payments. It sends SOL and USDC where the server's owner has turned payments on; elsewhere its Send tab says so. It does not trade one coin for another, and you cannot stake there: the Swap and Stake tabs say so. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
-        "To be paid, copy your wallet address and give it to the person paying you.",
-        "<strong>Check a coin</strong> stands beside Wallet in the desktop app, and is the last tab on the website. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It needs no wallet and shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it.",
-        "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
     "federation": {
@@ -83,7 +72,7 @@
       "body": [
         "Your recovery phrase is 24 words. Your account's keys are worked out from them, so the 24 words are the one backup of your account: write them on paper, in order, and keep the paper somewhere safe.",
         "Do not photograph them. Do not keep them in cloud storage unless it is encrypted. Never type them into a page you did not open yourself, and never tell them to anyone, however they ask: nobody from HumanityOS will ever ask for them.",
-        "Anyone who has your recovery phrase can be you: sign in as you, send messages as you and use your wallet.",
+        "Anyone who has your recovery phrase can be you: sign in as you and send messages as you.",
         "Lost this device? Install HumanityOS on another one and choose Restore from recovery phrase. Lost the paper too? Recovery through trusted people (Settings > Account in the desktop app, /recovery on the website) lets friends you chose beforehand help you put it back. Set it up while you still have your device."
       ]
     },
@@ -192,11 +181,23 @@
         "<strong>Coloured lines on the ship's sidewalks</strong> show the way without the map: a green vine to the nearest park, turquoise arrows to the town hall, pink rails to the tram, orange lightning to the reactors, and red little houses to your own home. Only you see the line to your home. They glow after dark. With Surface marks in Settings > Graphics on Off, there are none."
       ]
     },
+    "earnings": {
+      "title": "Earnings",
+      "body": [
+        "Earnings is for everybody who earns with what they make. Write down what came in, what you paid and the coins you sold, on the day it happens, and a year later you can still say what it came to.",
+        "Press one of the three buttons and fill in what you know. An entry tells you what it still lacks, and it counts in the sums as soon as it is whole. Every change is kept as you make it.",
+        "For coins, or money other than US dollars, write what it was worth that day and where you read that: the page never looks up a price. If somebody gave without getting anything for it, tick Perhaps a gift, and it is summed apart.",
+        "Coins you sell find the entries they came from and show what you gained or lost. Give each of your wallets a name of your own, and write down when you move coins from one into another, which is no sale.",
+        "Open an entry and press Add a file to keep its statement or receipt with it. Save for my tax adviser puts the year you look at into one file: the sums, every entry, what your coins gained, and those files. That file is not locked, so give it only to somebody you trust.",
+        "The list itself is encrypted with your key and kept on this device only. No server ever sees it, and there is no copy of it anywhere else, so keep your statements and bills too. It is a record, not tax advice."
+      ]
+    },
     "stuff": {
       "title": "Stuff",
       "body": [
         "Stuff is a list of the things you own in real life: what each one is, how many you have and where it is kept. Type a name in the box at the top and press Add; then fill in the rest.",
         "Your things are grouped by where they are kept. The filters show what lasts, what runs out, and what you have lent out. Tap a thing to change it; every change is kept as you make it.",
+        "Write the model number from a thing's label, and this device looks for it in the list of products recalled in the United States. No match does not prove that a thing is safe.",
         "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Avatar page."
       ]
     },
@@ -248,7 +249,8 @@
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
         "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin.",
         "Where a server's owner has published its books, the page also has a Money part: what running that server costs and what comes in. The button near the top, See what it costs and what comes in, goes down to it, and on a server's website the address /money opens it. A server that has published nothing shows no Money part.",
-        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them."
+        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them.",
+        "<strong>Check a coin</strong> stands under the Money part, on every server. Press it to open it. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it."
       ]
     },
     "server-books": {
@@ -389,7 +391,7 @@
       "body": [
         "Found something wrong? Report it here: say what you did, what you expected and what happened instead. The report goes to the server you are on, where the people building HumanityOS read it.",
         "The page also lists the problems already reported. Look there first: if yours is listed, add your vote to it (on the website) so the worst problems get fixed first.",
-        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings, under Page Hints, and do the same thing again: the note then names what failed. Put that line in your report."
+        "If the website says <strong>Something went wrong</strong>, turn on Show Expert Details in Settings > Look and language and do the same thing again: the note then names what failed. Put that line in your report."
       ]
     },
     "menu": {
@@ -405,7 +407,7 @@
     "settings": {
       "title": "Settings",
       "body": [
-        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
+        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "In the desktop app, Gameplay decides how hard the game is. Its <strong>Attacks</strong> row decides whether something sometimes tries to break into a shared part of the ship: Off, Drills only (practice, with crew in bright tops as the attackers), Few (how a new game starts) or Normal. <strong>Hold a drill now</strong> starts one in a minute. The <strong>Fighting</strong> row decides whether you mend a broken door and treat the crew who were hurt in one go (Forgiving, how a new game starts) or step by step, each with its reason (Realistic). Your home is never the target, a warning always comes first, and you do not have to go. A gun guards the mall's yard: during an attack, stand at its cabinet, inside by the goods door, and press the Use key (E) to switch it on, then again to aim it yourself.",
@@ -460,7 +462,7 @@
         "Every effect has three stands, side by side across the street: <strong>calm</strong>, <strong>as it is</strong> (the strength the game uses) and <strong>strong</strong>. The sign on each says its name, about how many particles it has in the air, and what it costs the graphics card each frame. An effect too big for a stand is shown smaller there than in the game, and one that is soon over, such as an explosion, goes off on one stand at a time.",
         "Walk up to a stand and press the Use key (E) to open its panel. What you change there shows at once, wherever that effect plays. <strong>Save</strong> writes it into the effect's file, so the whole game uses it from then on. <strong>Put back</strong> throws away what you have not saved. <strong>Try it on me</strong> plays the effect at its full size where you stand, so you see it from inside. <strong>Change these particles</strong> opens one part of it, such as the flames of the campfire, with its own colours, sizes and picture. Close shuts the panel; what you did not save lasts until you leave the game.",
         "Two portals stand on the same street, one by your gate and one where the street meets Main Street. Each shows what is at the other, and walking into one brings you out of the other. In a shared world they only show the view.",
-        "In the desktop app, <strong>Developer mode</strong> in Settings > Basics decides whether the menus list these pages. It is on until you turn it off. Bugs stays in the menus either way, so you can always report a problem.",
+        "In the desktop app, <strong>Developer mode</strong> in Settings > Look and language decides whether the menus list these pages. It is on until you turn it off. Bugs stays in the menus either way, so you can always report a problem.",
         "The <strong>flood hall</strong>, a room of glass, stands at the far end of the effects row. Its water is worked out while you look: without weight it hangs in lumps, and as the ring begins to turn it falls and climbs a wall. Press the Use key (E) at it to spin it, burst a pipe or open the drain. <strong>Go to the flood hall</strong>, on the Effects row card, puts you in front of it."
       ]
     },
@@ -561,7 +563,7 @@
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. The mothership's plant is a row of reactors, one for every 500 homes. Your home's own power (what it makes, uses and stores) is on the Home page.",
         "<strong>The ship's air</strong> (with the mothership chosen) shows how the air of the ring your home is on stands: its carbon dioxide, oxygen, humidity and methane, what comes next if something has failed, and what takes carbon dioxide out of the air and puts it back. If a hangar hall or a strip between two halls has a hole, it says which one, how much air goes out an hour, and how much spare air is left.",
         "<strong>The yard</strong> shows how far the ship's next ring of homes has come, built out of asteroids, and what sets its pace. Your home can give it iron, steel or nickel from its storage, one tonne or ten at a press. What you give does not come back.",
-        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
+        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift.",
         "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
       ]
     }
@@ -699,6 +701,9 @@
       "studio-chat-overlay",
       "studio-program-preview"
     ],
+    "/earnings": [
+      "earnings"
+    ],
     "/stuff": [
       "stuff"
     ],
@@ -711,10 +716,6 @@
     ],
     "/theme": [
       "theme"
-    ],
-    "/wallet": [
-      "wallet",
-      "identity"
     ],
     "/watch": [
       "watch"

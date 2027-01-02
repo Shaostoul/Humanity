@@ -536,17 +536,30 @@
       "role": "admin",
       "danger": "safe",
       "inputs": [
+        { "name": "who", "label": "Who may enter the shared world", "kind": "choice", "required": false, "choices": ["verified", "visitors", "everybody", "nobody"] },
+        { "name": "visitors_share_percent", "label": "The most of the places that visitors may hold together (%)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "80" },
+        { "name": "sent_out_minutes", "label": "How long a visitor who was sent out stays out (minutes)", "kind": "number", "required": false, "min": 1, "max": 10080, "hint": "60" },
         { "name": "people", "label": "The most people ever in the shared world at once (0 = as many as the server carries)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "0" },
         { "name": "address_share_percent", "label": "The most of those from one internet address (%, never fewer than 5 people)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "10" },
         { "name": "friends_share_percent", "label": "Places for friends who are brought ahead of the line (%, 0 = nobody goes ahead)", "kind": "number", "required": false, "min": 0, "max": 100, "hint": "0" },
         { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },
         { "name": "kept_minutes", "label": "How long a place is kept for somebody who dropped out (minutes)", "kind": "number", "required": false, "min": 1, "max": 60, "hint": "5" },
+        { "name": "app_minutes", "label": "How long a place is kept for somebody who is still getting the app (minutes, from their turn on)", "kind": "number", "required": false, "min": 5, "max": 1440, "hint": "60" },
         { "name": "idle_minutes_in_line", "label": "Ask whoever does nothing for this long, while others wait (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "15" },
         { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
-        { "name": "verified_only", "label": "Only verified people may enter the shared world (off = everybody)", "kind": "bool", "required": false },
         { "name": "staff_go_ahead", "label": "Moderators and admins go in without waiting", "kind": "bool", "required": false },
         { "name": "members_go_ahead", "label": "Members stand before newcomers", "kind": "bool", "required": false }
       ],
+      "run": "here"
+    },
+    {
+      "id": "system.servers",
+      "label": "All our servers",
+      "description": "Every server the same people run (data/admin/servers.json), one line each: whether it answers, how many people are in, how long its certificate lasts, whether its names lead to it, and of this server its version, disk, memory and last backup.",
+      "category": "system",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
       "run": "here"
     },
     {
@@ -748,6 +761,36 @@
       "inputs": [ { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 } ],
       "run": "here",
       "chat": "/unban {name}"
+    },
+    {
+      "id": "members.visitor_mute",
+      "label": "Mute a visitor",
+      "description": "Stop a visitor who is in the shared world writing in the chat. In the world, press Use in front of them: the button is on their card.",
+      "category": "members",
+      "role": "mod",
+      "danger": "safe",
+      "inputs": [ { "name": "who", "label": "Who it is, as their card in the world says it", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
+      "id": "members.visitor_send_out",
+      "label": "Send a visitor out",
+      "description": "Put a visitor out of the shared world now. They may come back after a while (the number is in Server Settings, under Waiting line).",
+      "category": "members",
+      "role": "mod",
+      "danger": "safe",
+      "inputs": [ { "name": "who", "label": "Who it is, as their card in the world says it", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
+      "id": "members.visitor_keep_out",
+      "label": "Keep a visitor out",
+      "description": "Put a visitor out of the shared world now and don't let them come back. An admin can undo it under Muted and banned. Their chat is not touched.",
+      "category": "members",
+      "role": "mod",
+      "danger": "caution",
+      "inputs": [ { "name": "who", "label": "Who it is, as their card in the world says it", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
     },
     {
       "id": "members.game_ban",

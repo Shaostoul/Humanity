@@ -243,6 +243,7 @@ async function openGame(dir) {
     c.once("exit", (code) => reject(new Error(`the stand-in ended (${code})`)));
   });
   return {
+    pid: c.pid,
     close: () =>
       new Promise((resolve) => {
         if (c.exitCode !== null || c.signalCode !== null) return resolve();
@@ -355,6 +356,111 @@ test("beside a game a build starts only when the game keeps its room, and by its
     assert.deepStrictEqual(about("ran", "8000").map((l) => [l.free_mb, l.free_low_mb]), [["20000", "15000"]]);
     assert.deepStrictEqual([about("waits", "3000").length, about("goes", "3000").length, about("ran", "3000").length], [0, 1, 1]);
   });
+});
+
+// SOMEBODY MEASURES THE GAME (2027-01-01). Seen red that day with the slot not looking at the mark ("no
+// other began": 3 had), with a mark that no time ends and with one that its game's closing does not end
+// ("still waiting").
+test("while somebody measures the game no compile begins, and each does by itself once that is over", { skip: !measured && UNMEASURED }, async () => {
+  const EXE = wrapper();
+  await withGame(async ({ start, beside, game }) => {
+    const file = (w) => path.join(w.dir, "slot", "measuring.txt");
+    const ask = (w, ...args) => {
+      const r = spawnSync(EXE, ["--measuring", ...args], { env: w.env, encoding: "utf8", windowsHide: true });
+      return { code: r.status, text: r.stdout + r.stderr };
+    };
+    // The games' own rule is left out: nobody's list names the stand-in, so only the measuring holds.
+    const free = { builds: null, free: 12000 };
+    const waits = (w) => until("it says whom it waits for", () => /waiting: light next is measuring the game until \d\d:\d\d:\d\d/.test(w.out) || w.started().length > 1);
+
+    const ended = (w) => Promise.race([w.done, pause(15_000).then(() => `still waiting: ${w.out}`)]);
+
+    // What compiles already goes on, and whoever measures is told of it.
+    const first = start({ ...free, FAKE_RUSTC_MS: "1500" });
+    await until("the first compiles", () => first.started().length);
+    assert.deepStrictEqual([ask(first).code, ask(first).text.trim()], [1, "nobody is measuring"]);
+    const begun = ask(first, "10", "light next");
+    assert.strictEqual(begun.code, 0, begun.text);
+    assert.match(begun.text, /light next is measuring the game until \d\d:\d\d:\d\d.*: no new compile begins; no game is open[^]*STILL COMPILING, wait for it: humanity_engine/);
+    assert.match(ask(first, "5", "another").text, /^light next is measuring the game until .* already/, "one at a time");
+    // Whoever measures goes on for as long again, before it ends.
+    const ends = () => +fs.readFileSync(file(first), "utf8").split(" ")[1];
+    const before = ends();
+    assert.strictEqual(ask(first, "30", "light next").code, 0);
+    assert.ok(ends() > before + 19 * 60_000, `renewed: ${ends() - before} ms more`);
+
+    // Held, also with the slot switched off; the status says why.
+    const next = beside(first, { FAKE_RUSTC_MS: "100" });
+    const off = beside(first, { FAKE_RUSTC_MS: "100", HUMANITY_BUILD_SLOT: "off" });
+    await Promise.all([waits(next), waits(off)]);
+    assert.strictEqual(await first.done, 0, "the one that ran has ended as ever");
+    await pause(500);
+    assert.strictEqual(first.started().length, 1, "no other began");
+    assert.match(first.status(), /^held +light next is measuring the game until /m);
+    // Nor does any of them wait longer than the measuring.
+    assert.match(ask(first, "off").text, /^ended: light next was measuring/);
+    assert.deepStrictEqual([await ended(next), await ended(off)], [0, 0]);
+    assert.match(next.out, /nobody measures or plays HumanityOS any more after \d+ s; going on/);
+
+    // At its time it ends by itself.
+    const timed = start(free);
+    await timed.done;
+    ask(timed, "1", "light next");
+    const over = Date.now() + 1500;
+    fs.writeFileSync(file(timed), fs.readFileSync(file(timed), "utf8").replace(/^(\d+) \d+/, `$1 ${over}`));
+    const later = beside(timed);
+    assert.strictEqual(await ended(later), 0);
+    const [, began] = later.started();
+    assert.ok(began.at >= over && began.at < over + 5000, `it began ${began.at - over} ms after the end`);
+
+    // With the game it ends too, long before its time.
+    const gone = start(free);
+    await gone.done;
+    assert.match(ask(gone, "30", "light next", String(game.pid)).text, /it ends sooner when the game closes/);
+    const held = beside(gone);
+    await waits(held);
+    assert.strictEqual(gone.started().length, 1, "held while the game is open");
+    await game.close();
+    assert.strictEqual(await ended(held), 0);
+    assert.strictEqual(gone.started().length, 2);
+    assert.match(ask(gone, "30", "light next", String(game.pid)).text, /is not running/);
+
+    for (const no of ["0", "31", "ten"]) assert.strictEqual(ask(gone, no, "x").code, 2, no);
+  });
+});
+
+test("just measuring names who asks and the open game; lint runs and test batches wait as a compile does", { skip: !measured && UNMEASURED }, () => {
+  const exe = wrapper();
+  const M = require("../lib/measuring.js");
+  const dir = tmp("measuring");
+  const before = process.env.HOS_BUILD_SLOT_DIR;
+  const write = process.stdout.write;
+  process.env.HOS_BUILD_SLOT_DIR = path.join(dir, "slot");
+  try {
+    const server = { pid: 4, cmd: "HumanityOS.exe --headless" };
+    const games = () => [server, { pid: process.pid, cmd: "HumanityOS.exe --play" }];
+    let said = "";
+    process.stdout.write = (t) => ((said += t), true);
+    assert.strictEqual(BS.measuring(["10"], { exe, games }), 0);
+    process.stdout.write = write;
+    assert.match(said, /it ends sooner when the game closes/);
+    const mark = fs.readFileSync(path.join(dir, "slot", "measuring.txt"), "utf8").trim().split(" ");
+    assert.deepStrictEqual([mark[2], mark.slice(4).join(" ")], [String(process.pid), path.basename(REPO)]);
+    assert.match(M.who(exe), /is measuring the game until/);
+    // It waits, says so once, and goes on when that is over.
+    const lines = [];
+    const until = Date.now() + 1200;
+    fs.writeFileSync(path.join(dir, "slot", "measuring.txt"), [mark[0], until, 0, 0, "light next"].join(" "));
+    M.wait("run-lints", { slot: exe, everyMs: 100, say: (l) => lines.push(l) });
+    assert.ok(Date.now() >= until);
+    assert.match(lines.join("|"), /^run-lints: waiting, light next is measuring[^|]*$/);
+    assert.strictEqual(M.who(path.join(dir, "no-such-slot.exe")), null, "no slot here: nobody measures");
+  } finally {
+    process.stdout.write = write;
+    if (before === undefined) delete process.env.HOS_BUILD_SLOT_DIR;
+    else process.env.HOS_BUILD_SLOT_DIR = before;
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
 });
 
 // Seen red 2026-12-26 with `also_make_way` not read: the build started beside it.
@@ -884,4 +990,36 @@ test("real cargo, real sccache: a dependency is read back, our crate never reach
     BS.sccacheWaitStopped(port); // it lets go of its log file, which is in the folder deleted next
     fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
+});
+
+// THE OPERATOR PLAYS HUMANITYOS ITSELF (2027-01-01): compiles of three sessions took that game down to 10 pictures a second. Seen
+// red with `held_by` not asking for it ("no other began": 3 had).
+test("while the operator plays HumanityOS no compile begins, and its base service holds none up", { skip: !measured && UNMEASURED }, async () => {
+  await withGame(async ({ start, beside }) => {
+    const dir = fs.mkdtempSync(path.join(require("../lib/scratch.js").dir(), "hos-own-game-"));
+    const own = path.join(dir, process.platform === "win32" ? "HumanityOS.exe" : "HumanityOS");
+    fs.copyFileSync(process.execPath, own);
+    fs.chmodSync(own, 0o755);
+    const play = async (mb) => {
+      const child = spawn(own, ["-e", `const held = Buffer.alloc(${mb} * 1048576, 1); console.log("up", held.length); setTimeout(() => {}, 120000)`], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+      const closed = new Promise((ok) => child.on("exit", ok));
+      await new Promise((ok) => child.stdout.once("data", ok));
+      return () => { child.kill(); return closed; };
+    };
+    const env = { builds: null, free: 12000, HOS_BUILD_SLOT_OWN_GAME: own };
+    const first = start(env);
+    const closeService = await play(1);
+    assert.strictEqual(await first.done, 0, "the base service holds nothing up");
+    const closeGame = await play(400);
+    const next = beside(first);
+    const off = beside(first, { HUMANITY_BUILD_SLOT: "off" });
+    await Promise.all([next, off].map((w) => until("it waits for the player", () => /waiting: HumanityOS is open, and its player comes first/.test(w.out) || w.started().length > 1)));
+    await pause(500);
+    assert.strictEqual(first.started().length, 1, "no other began");
+    assert.match(first.status(), /^held +HumanityOS is open/m);
+    await closeGame();
+    assert.deepStrictEqual(await Promise.all([next.done, off.done]), [0, 0], "each begins by itself once it is closed");
+    await closeService();
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  });
 });

@@ -216,7 +216,7 @@ impl Renderer {
                     mapped_at_creation: false,
                 })
             };
-            let objects = buffer("clear_water_patches", SLOT * ROOM as u64);
+            let objects = buffer("clear_water_patches", SLOT * ROOM as u64 + super::pipeline::OBJECT_WINDOW);
             let object_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("clear_water_patches"),
                 layout: &self.pipeline.object_bind_group_layout,
@@ -225,7 +225,7 @@ impl Renderer {
                     resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                         buffer: &objects,
                         offset: 0,
-                        size: wgpu::BufferSize::new(std::mem::size_of::<super::ObjectUniforms>() as u64),
+                        size: wgpu::BufferSize::new(super::pipeline::OBJECT_WINDOW),
                     }),
                 }],
             });

@@ -90,6 +90,7 @@ function chooseMarketCategory(label) {
     if (b.getAttribute('data-group') === label) b.setAttribute('aria-current', 'true');
     else b.removeAttribute('aria-current');
   });
+  document.getElementById('market-section-real').dataset.group = label ? dirCategoryId(label) : '';
   renderDirectory();
   renderMarketListings();
 }
@@ -186,14 +187,14 @@ async function fetchListingReviews(listingId) {
   return { reviews: [], avg_rating: 0, review_count: 0 };
 }
 
-/** The Directory or the Classifieds, as the app's two tabs. */
+/** The Directory, the Classifieds or the real products (real-products.js draws those), as the app's tabs. */
 function showMarketSection(section) {
-  ['directory', 'marketplace'].forEach(function(s) {
+  ['directory', 'marketplace', 'real'].forEach(function(s) {
     document.getElementById('market-section-' + s).hidden = s !== section;
     document.getElementById('market-nav-' + s).setAttribute('aria-selected', s === section ? 'true' : 'false');
   });
   if (section === 'directory') loadDirectory(false);
-  else renderMarketListings();
+  else if (section === 'marketplace') renderMarketListings();
 }
 
 function handleMarketMessage(msg) {
@@ -1170,6 +1171,6 @@ document.addEventListener('DOMContentLoaded', function() {
   loadMarketCategories();
   marketTakeState({ status: 'connecting' });
   marketConnect();
-  // The Directory first, as the app opens the page.
-  showMarketSection('directory');
+  // The Directory first, as the app opens the page; /market#real opens the real products at once.
+  showMarketSection(location.hash === '#real' ? 'real' : 'directory');
 });

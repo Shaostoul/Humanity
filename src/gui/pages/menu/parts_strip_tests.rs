@@ -73,21 +73,20 @@ fn folded(menu: &Menu) -> Vec<NavButton> {
 }
 
 /// THE OPERATOR'S FOLDS: 45 BUTTONS MADE 27, AND NO PAGE LOST (2026-12-21: asked whether to fold the
-/// app's 45 corner buttons down to 27, "Fold them all"). Life 9, System 6 (and More; 5 until the Theme
-/// page of 2026-12-23), Play 4, Society 9; what folds into what as he was shown it; each page still in the realms, the button's own page the
+/// app's 45 corner buttons down to 27, "Fold them all"). Life 10 (9 until Earnings came on
+/// 2027-01-01), System 6 (and More; 5 until the Theme page of 2026-12-23), Play 4, Society 9; what folds into what as he was shown it; each page still in the realms, the button's own page the
 /// first of its parts, by its own name.
 /// Seen red 2026-12-22 with `desktop_realms` leaving the parts out: "what folds into what".
 #[test]
 fn the_operators_folds_lose_no_page() {
     let menu = navigation::menu();
     let count = |id: &str| menu.realms.iter().find(|r| r.id == id).map(|r| r.groups.iter().map(|g| g.items.len()).sum::<usize>());
-    assert_eq!(["life", "system", "play", "society"].map(count), [Some(9), Some(6), Some(4), Some(9)], "27 buttons and Theme (2026-12-23), a page or several in each");
+    assert_eq!(["life", "system", "play", "society"].map(count), [Some(10), Some(6), Some(4), Some(9)], "27 buttons, Theme (2026-12-23) and Earnings (2027-01-01), a page or several in each");
     let got: Vec<(String, Vec<String>)> = folded(&menu).into_iter().map(|b| (b.id, b.parts.into_iter().map(|p| p.id).collect())).collect();
     let mut want: Vec<(&str, Vec<&str>)> = vec![
         ("library", vec!["library", "how_to"]),
         ("apps", vec!["apps", "calculator", "music", "websites"]),
         ("tasks", vec!["tasks", "calendar", "notes"]),
-        ("profile", vec!["profile", "wallet"]),
         ("dev", vec!["dev", "ai", "claude", "journal", "performance", "planet_tuner", "testing"]),
         ("relay_control", vec!["relay_control", "server_settings"]),
         ("humanity", vec!["humanity", "mission"]),

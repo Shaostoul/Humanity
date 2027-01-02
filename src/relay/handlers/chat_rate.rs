@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::relay::handlers::dm_rate;
-use crate::relay::relay::{RelayMessage, RelayState, FIB_DELAYS, NEW_ACCOUNT_DELAY_SECS, NEW_ACCOUNT_WINDOW_SECS};
+use crate::relay::relay::{RelayState, FIB_DELAYS, NEW_ACCOUNT_DELAY_SECS, NEW_ACCOUNT_WINDOW_SECS};
 
 /// One sender's place in channel chat's limiter (`RelayState::rate_limits`).
 #[derive(Debug, Clone)]
@@ -59,12 +59,12 @@ impl RateLimitState {
     }
 }
 
-/// May `sender` (whose role is `role`) post to channel chat now? If not they are told how long
-/// to wait. Bots and admins (the owner too) are not limited; verified, donor, moderator and admin
+/// May `sender` (whose role is `role`) post to channel chat now? Err: the seconds they still wait, which
+/// their app is told with the line (chat_gate.rs). Bots and admins (the owner too) are not limited; verified, donor, moderator and admin
 /// accounts skip the new-account slow mode.
-pub async fn allow(state: &Arc<RelayState>, sender: &str, role: &str) -> bool {
+pub async fn take(state: &Arc<RelayState>, sender: &str, role: &str) -> Result<(), u64> {
     if sender.starts_with("bot_") || super::msg_handlers::is_admin_role(role) {
-        return true;
+        return Ok(());
     }
     let trusted = super::msg_handlers::is_staff_role(role) || matches!(role, "verified" | "donor");
     let now = Instant::now();
@@ -74,16 +74,7 @@ pub async fn allow(state: &Arc<RelayState>, sender: &str, role: &str) -> bool {
     let rl = rate_limits
         .entry(sender.to_string())
         .or_insert_with(|| RateLimitState::first(now, dm_rate::account_age(state, sender)));
-    match rl.take(now, trusted) {
-        Ok(()) => true,
-        Err(wait) => {
-            let _ = state.broadcast_tx.send(RelayMessage::Private {
-                to: sender.to_string(),
-                message: format!("⏳ Slow down! Please wait {} more second{}.", wait, if wait == 1 { "" } else { "s" }),
-            });
-            false
-        }
-    }
+    rl.take(now, trusted)
 }
 
 #[cfg(test)]

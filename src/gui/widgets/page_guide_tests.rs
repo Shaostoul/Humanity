@@ -53,8 +53,10 @@ impl Bench {
         let Bench { ctx, theme, state, room, .. } = self;
         let out = ctx.run_pass(input, |ctx| {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+            crate::gui::chat_box::draw(ctx, theme, state);
             *room = ctx.root_ui(|root| root.available_rect_before_wrap().x_range());
             crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
+            layers::arrange(ctx);
         });
         self.shapes = out.shapes;
     }
@@ -124,7 +126,7 @@ fn fresh(page: GuiPage, width: f32) -> Bench {
 
 /// The list of one-column pages here is docs/PAGES.md's.
 ///
-/// Seen red 2026-12-24 with Wallet taken out of `one_column`: "Wallet: one_column and docs/PAGES.md disagree".
+/// Seen red 2026-12-24 with a page taken out of `one_column`: "one_column and docs/PAGES.md disagree".
 #[test]
 fn the_one_column_pages_are_the_listed_ones() {
     let doc = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/docs/PAGES.md")).expect("docs/PAGES.md");
@@ -237,4 +239,29 @@ fn the_tab_covers_no_words_on_any_page() {
     }
     assert!(seen >= 70, "only {seen} were looked at");
     assert!(bad.is_empty(), "the tab stands on words:\n{}", bad.join("\n"));
+}
+
+/// THE CHAT BOX COVERS THE GUIDE, never the guide the box (BUG-943): open over the bottom of the guide's
+/// strip, the box is nearer the viewer on the page it was opened on, on the page gone to with it open, and
+/// after a press on the guide.
+///
+/// Seen red 2027-01-01 with `layers::arrange` as before: "opened together: the guide is drawn over the chat box".
+#[test]
+fn the_chat_box_lies_over_the_guide() {
+    let mut b = Bench::new(GuiPage::Mission, TopBar::Corners, vec2(2560.0, 1387.0), GuiState::default(), |s| s.chat.chat_box.open = true);
+    let (strip, chat) = (Id::unique("page_guide_strip"), Id::unique("hos_chat_box"));
+    let over = |b: &Bench, when: &str| {
+        let (order, at) = b.ctx.memory(|m| (m.layer_ids().map(|l| l.id).collect::<Vec<_>>(), [strip, chat].map(|id| m.area_rect(id))));
+        let [Some(guide), Some(boxed)] = at else { panic!("{when}: the guide and the box are both drawn: {at:?}") };
+        assert!(guide.intersects(boxed), "{when}: they meet: {guide:?}, {boxed:?}");
+        let place = |id: Id| order.iter().position(|l| *l == id).expect("an Area has its place");
+        assert!(place(chat) > place(strip), "{when}: the guide is drawn over the chat box");
+    };
+    over(&b, "opened together");
+    b.state.go(GuiPage::People, How::From);
+    b.rest();
+    over(&b, "on the page gone to");
+    let label = b.word(t("page_guide.label")).expect("the guide's name");
+    b.click(label);
+    over(&b, "after a press on the guide");
 }

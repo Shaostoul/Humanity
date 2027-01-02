@@ -240,7 +240,7 @@ class Page {
   }
 
   /** WHERE A COIN'S FACTS GO (money-page.md, the coin checker): under the book's note and above its first
-   * figure. Nothing is drawn yet: the checker is built beside this (web/shared/wallet.js), and a book has
+   * figure. Nothing is drawn yet: Check a coin stands apart (web/shared/coin-check.js), and a book has
    * no field for the coin's address until the two meet. */
   coinFacts() {}
 

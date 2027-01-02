@@ -169,7 +169,7 @@ function wordPlaces(en, texts) {
     // The longest beginning the code builds this key from: "ship_gen.kinds." or "tasks.status_".
     let from = '';
     for (let n = key.length - 1; !row && n > 0; n--) if (/[._]/.test(key[n - 1]) && beginnings.has(key.slice(0, n))) row = beginnings.get(from = key.slice(0, n));
-    // A bare group ("wallet.") holds every kind of line, so it says where one is and not what, unless
+    // A bare group ("market.") holds every kind of line, so it says where one is and not what, unless
     // the line is a mere name ("kinds." and Gravel).
     const built = from.indexOf('.') !== from.length - 1 || from.endsWith('_');
     const end = parts[/^(one|other)$/.test(parts[parts.length - 1]) ? parts.length - 2 : parts.length - 1];

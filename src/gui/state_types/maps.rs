@@ -26,7 +26,7 @@ use crate::gui::pages::maps::{MapCamera, MapView, StationRow, UpcomingSkyEvent};
 pub struct MapHull {
     /// The middle of its axis, in the world frame.
     pub middle_m: DVec3,
-    /// Its attitude, hull to world: +Y away from Earth, +Z along the track, whatever its rings do.
+    /// Its attitude, hull to world, whatever its rings do (`station.rs`, `AttitudeMode`).
     pub rot: DQuat,
     /// How long or how wide it is, whichever is more, metres (rings, discs and shield).
     pub span_m: f64,
@@ -68,8 +68,6 @@ pub struct MapSelf {
     /// The ring's floor the ship's places lie on, and the plate of it that `ship_rot` and `ship_pos_m` are for, the eye's
     /// (`humanity_ship::home_frame`). None on a ship that is no ring, and while the plan is shown, which draws the floor flat.
     pub floor: Option<(Floor, i64)>,
-    /// Earth's turn this frame, radians (`EngineState::current_spin`).
-    pub earth_spin_rad: f64,
     /// The Sun: exactly `EngineState::sun_world_pos`.
     pub sun_pos_m: DVec3,
     /// Riding the ship (`EngineState::station_ride`).
@@ -275,6 +273,8 @@ pub struct MapsState {
     /// While `live` it is the engine's own sky clock (`MapSelf::sky_seconds`),
     /// set every frame by the feed; scrubbing detaches it. v0.208.0.
     pub sim_time_seconds: f64,
+    /// The buttons that run the clock forward and back are open (time_bar.rs).
+    pub time_open: bool,
     /// Sim speed multiplier — 0 = paused, 1 = real-time (1 second sim =
     /// 1 second real), 86400 = 1 day per real second, etc. Negative
     /// values rewind. v0.208.0.
@@ -487,6 +487,7 @@ impl Default for MapsState {
             tracked_body: None,
             camera: MapCamera::default(),
             sim_time_seconds: 0.0,
+            time_open: false,
             sim_speed: 0.0, // Paused when detached; Live runs on the engine's clock.
             last_real_instant: None,
             sim_time_initialized: false,

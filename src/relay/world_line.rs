@@ -12,6 +12,9 @@
 //! - **Waiting costs next to nothing.** Nobody holds a connection: the app asks for its place with a ticket
 //!   (world_line_api.rs) when it was told to, every few seconds at the front and once a minute far back.
 //! - **A turn is held** for somebody to say yes (a `game_join`), then the next one gets it.
+//! - **Whoever still gets the app holds no seat.** Somebody who stands in line on the website cannot say yes before their
+//!   app runs. They move up to the front and stand there for `app_minutes`, and everybody else goes in past them; once
+//!   their app asks they are next ([`Answer::Next`], 2027-01-01).
 //! - **A friend goes ahead** when somebody in the world brings them ([`WorldLine::bring`]) and the owner allows it, up
 //!   to a share of the places, so the rest of them always go to the line.
 //! - Who is in the world is read from the world itself once a second ([`run`]), so no way out of it can be missed.
@@ -23,9 +26,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use super::by_key::ByKey;
 use super::flood::{key_id, KeyId, Tier};
 use super::handlers::game_state::GameWorld;
-use humanity_protocol::chat_access::ReadLevel;
+use humanity_protocol::chat_access::{PostLevel, ReadLevel};
 
 use super::chat_access::rank_of;
 use super::owner_rules::OwnerRules;
@@ -46,11 +50,39 @@ const ROOM_EVERY_S: u64 = 3;
 /// How long a friend who may go ahead has to come, and over how long the friends one person brings are counted.
 const FRIENDS_HOUR: Duration = Duration::from_secs(3_600);
 
+/// WHO MAY ENTER THE SHARED WORLD. As words in the file and in Server Settings: "verified", "visitors", "everybody", "nobody".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Who {
+    /// People the owner checked, and staff.
+    Verified,
+    /// Everybody: whoever is not verified is a visitor, who looks and changes nothing (visitors.rs).
+    Visitors,
+    /// Everybody, as people who live here. For a server somebody hosts for their friends.
+    Everybody,
+    /// Nobody but staff: the world is closed for now.
+    Nobody,
+}
+
+impl Who {
+    /// For the log and the answer to an admin.
+    pub fn words(self) -> &'static str {
+        match self {
+            Who::Verified => "verified people only",
+            Who::Visitors => "verified people, and to everybody else as a visitor",
+            Who::Everybody => "everybody",
+            Who::Nobody => "nobody but moderators, admins and the owner",
+        }
+    }
+}
+
 /// The numbers (data/server/world_line.ron says what each one does; owner_rules.rs).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
-    pub verified_only: bool,
+    pub who: Who,
+    pub visitors_share_percent: u32,
+    pub sent_out_minutes: u32,
     pub people: u32,
     pub late_ms: u32,
     pub late_percent: u32,
@@ -66,6 +98,7 @@ pub struct Rules {
     pub turn_seconds: u32,
     pub turns: u32,
     pub kept_minutes: u32,
+    pub app_minutes: u32,
     pub idle_minutes_in_line: u32,
     pub idle_minutes_always: u32,
     pub idle_warning_seconds: u32,
@@ -85,6 +118,8 @@ impl OwnerRules for Rules {
 
     /// Every number in a range the line works with.
     fn in_range(mut self) -> Rules {
+        self.visitors_share_percent = self.visitors_share_percent.clamp(1, 100);
+        self.sent_out_minutes = self.sent_out_minutes.clamp(1, 10_080);
         self.people = self.people.min(100_000);
         self.late_ms = self.late_ms.clamp(20, 10_000);
         self.late_percent = self.late_percent.clamp(1, 100);
@@ -98,6 +133,7 @@ impl OwnerRules for Rules {
         self.turn_seconds = self.turn_seconds.clamp(20, 900);
         self.turns = self.turns.clamp(1, 20);
         self.kept_minutes = self.kept_minutes.clamp(1, 60);
+        self.app_minutes = self.app_minutes.clamp(5, 1_440);
         self.idle_minutes_in_line = self.idle_minutes_in_line.min(1_440);
         self.idle_minutes_always = self.idle_minutes_always.min(1_440);
         self.idle_warning_seconds = self.idle_warning_seconds.clamp(20, 600);
@@ -141,9 +177,13 @@ struct Waiting {
     turns: u32,
     /// A friend brought them ahead.
     brought: bool,
-    /// They had no badge when they asked last: they leave the line once the lock is turned on. Not known after a restart, and then they keep
-    /// their place: the door looks anyway when it is their turn.
+    /// They had no badge when they asked last: they leave the line once the lock is turned on, and where visitors may come in they wait for
+    /// one of the visitors' places. Not known after a restart, and then they keep their place: the door looks anyway when it is their turn.
     unverified: bool,
+    /// They stand in line on the website and no app of theirs has asked yet: they are given no turn, and hold no seat.
+    getting_app: bool,
+    /// It was their turn first at that time, and their place is kept until then (`getting_app`).
+    next_until: Option<Instant>,
 }
 
 /// Somebody in the shared world.
@@ -154,6 +194,8 @@ struct Inside {
     /// None for whoever was in the world before this server started.
     address: Option<KeyId>,
     staff: bool,
+    /// They hold one of the visitors' places ([`Who::Visitors`]).
+    visitor: bool,
     /// A friend brought them ahead of the line.
     brought: bool,
     at: ([f32; 3], [f32; 4]),
@@ -214,11 +256,17 @@ pub enum Answer {
     /// It is their turn: `seconds` are left to say yes.
     Turn { seconds: u64, ticket: KeyId },
     Wait { place: Place, ticket: KeyId },
+    /// They would go in now, and still get the app: for `seconds` more they go in ahead of everybody who came after them.
+    Next { seconds: u64, again_s: u64, ticket: KeyId },
     /// The line itself is full.
     Full,
     /// Nobody new until that day (`Allowed::closed_until`): the month's traffic is nearly used up.
     Closed { until: i64 },
-    /// Verified people only (`Rules::verified_only`), and they are not. `owner`: the name of whoever runs this server; empty where
+    /// Nobody but staff for now ([`Who::Nobody`]).
+    Shut,
+    /// A moderator sent this visitor out, `minutes` ago at most so many that they may come back then (visitors.rs).
+    SentOut { minutes: u64 },
+    /// Verified people only ([`Who::Verified`]), and they are not. `owner`: the name of whoever runs this server; empty where
     /// nobody with a name does. `asked`: they asked to be let in (world_asks.rs), which is kept for `days`.
     VerifiedOnly { owner: String, asked: bool, days: u32 },
 }
@@ -227,6 +275,9 @@ pub enum Answer {
 pub const LINE_FULL: &str = "The line for the shared world is full. Try again in a few minutes.";
 pub const CLOSED: &str = "The shared world takes nobody new for now: this server has nearly used up its traffic for the month. The chat goes on.";
 pub const VERIFIED_ONLY: &str = "The shared world here is open to verified people only. You can ask to be let in on the Game page of the app or the website.";
+
+pub const SHUT: &str = "The shared world here is closed for now. The chat and your own world go on.";
+pub const SENT_OUT: &str = "A moderator sent you out of the shared world. You can come back in a while.";
 
 impl Answer {
     /// What an app is told, the same over the socket (`game_line`) and in answer to a request.
@@ -237,8 +288,11 @@ impl Answer {
             Answer::Wait { place: p, ticket } => json!({
                 "place": p.place, "of": p.of, "again_s": p.again_s, "minutes": p.minutes, "why": if p.address { "address" } else { "full" }, "friend": p.friend, "ticket": hex::encode(ticket),
             }),
+            Answer::Next { seconds, again_s, ticket } => json!({ "next": true, "seconds": seconds, "again_s": again_s, "ticket": hex::encode(ticket) }),
             Answer::Full => json!({ "full": true, "message": LINE_FULL }),
             Answer::Closed { until } => json!({ "closed": true, "until": humanity_protocol::calendar::date_string(*until), "message": CLOSED }),
+            Answer::Shut => json!({ "shut": true, "message": SHUT }),
+            Answer::SentOut { minutes } => json!({ "sent_out": true, "minutes": minutes, "message": SENT_OUT }),
             Answer::VerifiedOnly { owner, asked, days } => json!({ "verified_only": true, "owner": owner, "asked": asked, "days": days, "message": VERIFIED_ONLY }),
         }
     }
@@ -254,7 +308,7 @@ pub enum Quiet {
 }
 
 /// Where a player stands and looks, by their key.
-pub type Present<'a> = HashMap<&'a str, ([f32; 3], [f32; 4])>;
+pub type Present<'a> = ByKey<&'a str, ([f32; 3], [f32; 4])>;
 
 /// The door and the line in front of it.
 #[derive(Debug)]
@@ -273,13 +327,15 @@ pub struct WorldLine {
     /// The round being served, of whoever goes ahead and of the rest.
     round: [u64; 2],
     came: u64,
-    inside: HashMap<String, Inside>,
+    inside: ByKey<String, Inside>,
     /// When places came free, and whose address left them.
     freed: VecDeque<(Instant, Option<KeyId>)>,
     /// Whose turn it is now.
     turns: Vec<KeyId>,
     /// Who may go ahead when they come, until then.
     invited: HashMap<KeyId, Instant>,
+    /// Visitors a moderator sent out, until they may come back. Not kept over a restart.
+    out_until: HashMap<KeyId, Instant>,
     /// When each person brought a friend, in the last hour.
     brought_by: HashMap<KeyId, Vec<Instant>>,
     since: Instant,
@@ -304,10 +360,11 @@ impl WorldLine {
             tickets: HashMap::new(),
             round: [0; 2],
             came: 0,
-            inside: HashMap::new(),
+            inside: ByKey::default(),
             freed: VecDeque::new(),
             turns: Vec::new(),
             invited: HashMap::new(),
+            out_until: HashMap::new(),
             brought_by: HashMap::new(),
             since: now,
             swept: None,
@@ -336,6 +393,41 @@ impl WorldLine {
                 (n * self.rules.address_share_percent as usize / 100).max(least)
             }
         }
+    }
+
+    /// How many places visitors may hold, so that a flood of them never keeps out the people who live here.
+    fn visitors_share(&self) -> usize {
+        match self.people() {
+            usize::MAX => usize::MAX,
+            n => (n * self.rules.visitors_share_percent as usize / 100).max(1),
+        }
+    }
+
+    /// How many more of them may come in.
+    fn room_for_visitors(&self) -> usize {
+        let held = self.inside.values().filter(|i| i.visitor).count() + self.turns.iter().filter(|who| self.is_visitor(&self.waiting[*who])).count();
+        self.visitors_share().saturating_sub(held)
+    }
+
+    fn is_visitor(&self, w: &Waiting) -> bool {
+        self.rules.who == Who::Visitors && w.unverified
+    }
+
+    /// A moderator sends a visitor out: not back in before `until`. Their place in line goes too.
+    pub fn send_out(&mut self, key: &str, until: Instant) {
+        self.leave(key);
+        self.out_until.insert(key_id(key), until);
+    }
+
+    /// How many minutes somebody who was sent out still has to wait, at least one; None: they were not, or may come back.
+    pub fn sent_out(&mut self, key: &str, now: Instant) -> Option<u64> {
+        self.out_until.retain(|_, until| *until > now);
+        self.out_until.get(&key_id(key)).map(|until| until.saturating_duration_since(now).as_secs().div_ceil(60).max(1))
+    }
+
+    /// Somebody in the world was verified, or is not any more: whose place they hold. True when it changed.
+    pub fn visits(&mut self, key: &str, visitor: bool) -> bool {
+        self.inside.get_mut(key).is_some_and(|i| std::mem::replace(&mut i.visitor, visitor) != visitor)
     }
 
     /// How many places people brought ahead by friends may hold: at least one, when the owner allows it at all.
@@ -414,12 +506,18 @@ impl WorldLine {
             *served = w.spot.1.max(*served);
         }
         self.leave_id(&id);
-        self.inside.insert(key.to_string(), Inside { id, address: Some(key_id(address)), staff, brought, at: Default::default(), there: now, asked: None, kept: None });
+        let visitor = self.rules.who == Who::Visitors && tier < Tier::Verified;
+        self.inside.insert(key.to_string(), Inside { id, address: Some(key_id(address)), staff, visitor, brought, at: Default::default(), there: now, asked: None, kept: None });
         Answer::In
     }
 
-    /// Where `key` stands, taking a place at the end when they have none.
+    /// Where `key` stands, taking a place at the end when they have none. Their app asks, so they can go in.
     pub fn ask(&mut self, key: &str, address: &str, tier: Tier, now: Instant) -> Answer {
+        self.ask_from(key, address, tier, false, now)
+    }
+
+    /// [`Self::ask`], where the website may ask (`getting_app`), for somebody whose app has not asked yet.
+    pub fn ask_from(&mut self, key: &str, address: &str, tier: Tier, getting_app: bool, now: Instant) -> Answer {
         if self.inside.contains_key(key) {
             return Answer::In;
         }
@@ -428,11 +526,16 @@ impl WorldLine {
             return Answer::Closed { until };
         }
         let id = key_id(key);
-        if !self.waiting.contains_key(&id) && !self.stand(id, key_id(address), self.rules.members_go_ahead && tier.known(), now) {
+        let came_before = self.waiting.contains_key(&id);
+        // Where visitors may come in, whoever lives here stands before all of them.
+        let ahead = (self.rules.members_go_ahead && tier.known()) || (self.rules.who == Who::Visitors && tier >= Tier::Verified);
+        if !came_before && !self.stand(id, key_id(address), ahead, now) {
             return Answer::Full;
         }
         if let Some(w) = self.waiting.get_mut(&id) {
             w.unverified = tier < Tier::Verified;
+            // Once their app has asked it is there, whatever the website asks afterwards.
+            w.getting_app = getting_app && (w.getting_app || !came_before);
         }
         self.look(id, now)
     }
@@ -445,7 +548,11 @@ impl WorldLine {
             self.leave_id(&id);
             return Some(Answer::Closed { until });
         }
-        if self.rules.verified_only && self.waiting.get(&id).is_some_and(|w| w.unverified) {
+        if self.rules.who == Who::Nobody {
+            self.leave_id(&id);
+            return Some(Answer::Shut);
+        }
+        if self.rules.who == Who::Verified && self.waiting.get(&id).is_some_and(|w| w.unverified) {
             self.leave_id(&id);
             return Some(Answer::VerifiedOnly { owner: String::new(), asked: false, days: self.rules.asks_kept_days });
         }
@@ -483,13 +590,27 @@ impl WorldLine {
     /// places in the world nobody is in while anybody waits, and who may have one whatever else is full: whoever
     /// holds a place, or a turn.
     pub fn connections(&self) -> (usize, HashSet<KeyId>) {
-        let kept = if self.waiting.is_empty() || self.people() == usize::MAX { 0 } else { self.people().saturating_sub(self.inside.len()) };
+        let kept = if !self.somebody_could_go_in() || self.people() == usize::MAX { 0 } else { self.people().saturating_sub(self.inside.len()) };
         (kept, self.inside.values().map(|i| i.id).chain(self.turns.iter().copied()).collect())
+    }
+
+    /// Whether anybody waits who could go in this moment. Whoever still gets the app needs no connection kept and puts
+    /// nobody out of the world who does nothing in it: else one person with a slow download did both for an hour. The same goes for
+    /// a visitor while visitors hold all the places they may: nobody who lives here leaves for them.
+    fn somebody_could_go_in(&self) -> bool {
+        let visitors_too = self.room_for_visitors() > 0;
+        self.waiting.values().any(|w| !w.getting_app && (visitors_too || !self.is_visitor(w)))
+    }
+
+    /// Whether a visitor waits who could go in once another one leaves.
+    fn a_visitor_waits(&self) -> bool {
+        self.waiting.values().any(|w| !w.getting_app && self.is_visitor(w))
     }
 
     /// What Server Settings shows.
     pub fn status(&self) -> Value {
-        json!({ "rules": self.rules, "people_now": self.allowed.people, "room_now": self.room, "full": self.is_full, "in_world": self.inside.len(), "waiting": self.waiting.len(), "freed": self.freed.len() })
+        let getting_app = self.waiting.values().filter(|w| w.getting_app).count();
+        json!({ "rules": self.rules, "people_now": self.allowed.people, "room_now": self.room, "full": self.is_full, "in_world": self.inside.len(), "visitors": self.inside.values().filter(|i| i.visitor).count(), "waiting": self.waiting.len() - getting_app, "getting_app": getting_app, "freed": self.freed.len() })
     }
 
     fn look(&mut self, id: KeyId, now: Instant) -> Answer {
@@ -510,14 +631,17 @@ impl WorldLine {
                 *at.entry(a).or_default() += 1;
             }
         }
-        let free = self.people().saturating_sub(held);
+        let mut free = self.people().saturating_sub(held);
+        if self.is_visitor(&self.waiting[&id]) {
+            free = free.min(self.room_for_visitors());
+        }
         let share = self.share();
         let shut = |a: &KeyId| at.get(a).is_some_and(|n| *n >= share);
         // Who goes in before them: whoever is not away, and whose address may still send somebody.
         let (mut ahead, mut before) = (0, 0);
         for other in self.order.range(..spot).map(|(_, who)| &self.waiting[who]).filter(|w| w.turn.is_none()) {
             ahead += 1;
-            if other.due >= now && !shut(&other.address) {
+            if other.due >= now && !other.getting_app && !shut(&other.address) {
                 before += 1;
             }
         }
@@ -526,6 +650,12 @@ impl WorldLine {
         let rank = here.iter().position(|w| *w == id).unwrap_or(0);
         let (place, of) = if shut_out { (rank + 1, here.len()) } else { (ahead + 1, self.waiting.len() - self.turns.len()) };
         let r = &self.rules;
+        let app = Duration::from_secs(u64::from(r.app_minutes) * 60);
+        if let Some(me) = self.waiting.get_mut(&id).filter(|me| me.getting_app && !shut_out && before < free) {
+            let until = *me.next_until.get_or_insert(now + app);
+            me.kept_until = until;
+            return Answer::Next { seconds: until.saturating_duration_since(now).as_secs(), again_s: u64::from(r.ask_last_seconds), ticket };
+        }
         if !shut_out && before < free {
             let seconds = u64::from(r.turn_seconds);
             if let Some(me) = self.waiting.get_mut(&id) {
@@ -538,7 +668,8 @@ impl WorldLine {
         let kept = Duration::from_secs((u64::from(r.kept_minutes) * 60).max(again_s * 3));
         let minutes = self.minutes(place, shut_out.then_some(address), now);
         if let Some(me) = self.waiting.get_mut(&id) {
-            (me.due, me.kept_until) = (now + Duration::from_secs(again_s * 2 + 5), now + kept);
+            let kept_until = if me.getting_app { me.next_until.unwrap_or(now + app) } else { now + kept };
+            (me.due, me.kept_until) = (now + Duration::from_secs(again_s * 2 + 5), kept_until);
         }
         Answer::Wait { place: Place { place, of, again_s, minutes, address: shut_out, friend }, ticket }
     }
@@ -578,7 +709,7 @@ impl WorldLine {
             return false;
         }
         let spot = self.last_spot(&address, !ahead);
-        self.put(id, spot, address, ticket, false, now);
+        self.put(id, spot, address, ticket, false, false, now);
         true
     }
 
@@ -590,12 +721,13 @@ impl WorldLine {
         (rest, mine.max(self.round[rest as usize]) + 1, self.came)
     }
 
-    fn put(&mut self, id: KeyId, spot: Spot, address: KeyId, ticket: KeyId, brought: bool, now: Instant) {
-        let kept_until = now + Duration::from_secs(u64::from(self.rules.kept_minutes) * 60);
+    fn put(&mut self, id: KeyId, spot: Spot, address: KeyId, ticket: KeyId, brought: bool, getting_app: bool, now: Instant) {
+        let minutes = if getting_app { self.rules.app_minutes } else { self.rules.kept_minutes };
+        let kept_until = now + Duration::from_secs(u64::from(minutes) * 60);
         self.order.insert(spot, id);
         self.here.entry(address).or_default().push(id);
         self.tickets.insert(ticket, id);
-        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought, unverified: false });
+        self.waiting.insert(id, Waiting { spot, address, ticket, due: now, kept_until, turn: None, turns: 0, brought, unverified: false, getting_app, next_until: None });
     }
 
     fn leave_id(&mut self, id: &KeyId) {
@@ -660,7 +792,7 @@ impl WorldLine {
         for (key, at) in present {
             let Some(i) = self.inside.get_mut(*key) else {
                 // In the world before this server started.
-                self.inside.insert(key.to_string(), Inside { id: key_id(key), address: None, staff: false, brought: false, at: *at, there: now, asked: None, kept: None });
+                self.inside.insert(key.to_string(), Inside { id: key_id(key), address: None, staff: false, visitor: false, brought: false, at: *at, there: now, asked: None, kept: None });
                 continue;
             };
             let far = |a: &[f32], b: &[f32], by: f32| a.iter().zip(b).any(|(a, b)| (a - b).abs() > by);
@@ -669,12 +801,14 @@ impl WorldLine {
             }
         }
         let r = &self.rules;
-        let in_line = if self.waiting.is_empty() { 0 } else { r.idle_minutes_in_line };
-        let limit = [in_line, r.idle_minutes_always].into_iter().filter(|m| *m > 0).min();
+        let (anybody, a_visitor) = (self.somebody_could_go_in(), self.a_visitor_waits());
+        // While only visitors wait and hold all they may, only a visitor who does nothing leaves for one.
+        let limit_for = |visitor: bool| [if anybody || (visitor && a_visitor) { r.idle_minutes_in_line } else { 0 }, r.idle_minutes_always].into_iter().filter(|m| *m > 0).min();
+        let limits = [limit_for(false), limit_for(true)];
         let warning = Duration::from_secs(u64::from(r.idle_warning_seconds));
         let mut quiet = Vec::new();
         for (key, i) in self.inside.iter_mut().filter(|(_, i)| !i.staff) {
-            let Some(limit) = limit else {
+            let Some(limit) = limits[usize::from(i.visitor)] else {
                 i.asked = None;
                 continue;
             };
@@ -692,18 +826,18 @@ impl WorldLine {
 
     /// Everybody's place, for the database: digests and tickets, no key and no address. Empty when nobody waits.
     fn places(&self) -> String {
-        let all: Vec<_> = self.order.iter().map(|(spot, id)| (hex::encode(id), hex::encode(self.waiting[id].address), spot, hex::encode(self.waiting[id].ticket), self.waiting[id].brought)).collect();
+        let all: Vec<_> = self.order.iter().map(|(spot, id)| (hex::encode(id), hex::encode(self.waiting[id].address), spot, hex::encode(self.waiting[id].ticket), self.waiting[id].brought, self.waiting[id].getting_app)).collect();
         if all.is_empty() { String::new() } else { json!(all).to_string() }
     }
 
     /// The line as it stood before this server restarted. Everybody has the usual minutes to ask again.
     fn restore(&mut self, places: &str, now: Instant) {
-        let Ok(all) = serde_json::from_str::<Vec<(String, String, Spot, String, bool)>>(places) else { return };
+        let Ok(all) = serde_json::from_str::<Vec<(String, String, Spot, String, bool, bool)>>(places) else { return };
         let id = |s: &str| hex::decode(s).ok().and_then(|b| KeyId::try_from(b).ok());
-        for (who, address, spot, ticket, brought) in &all {
+        for (who, address, spot, ticket, brought, getting_app) in &all {
             if let (Some(who), Some(address), Some(ticket)) = (id(who), id(address), id(ticket)) {
                 self.came = self.came.max(spot.2);
-                self.put(who, *spot, address, ticket, *brought, now);
+                self.put(who, *spot, address, ticket, *brought, *getting_app, now);
             }
         }
         // The round being served is the one before the first who waits, of either kind.
@@ -725,15 +859,39 @@ fn round_minutes(minutes: f64) -> u32 {
     ((minutes / to).round() * to).clamp(1.0, 60_000.0) as u32
 }
 
-/// THE LOCK: what to tell `key` when the shared world is for verified people (`Rules::verified_only`) and they are not one. None:
-/// they may come in. It is the rule of a channel for verified people (chat_access.rs), so moderators, admins and the owner may
-/// too, and a database that does not answer keeps the door shut.
+/// THE LOCK: what to tell `key` when the shared world is not for them (`Rules::who`). None: they may come in. Who is verified is the
+/// rule of a channel for verified people (chat_access.rs), so moderators, admins and the owner may come in too, and a database that
+/// does not answer keeps the door shut.
 pub fn locked_out(state: &RelayState, key: &str) -> Option<Answer> {
-    if !state.line().rules.verified_only || ReadLevel::Verified.admits(rank_of(&state.db, key)) {
+    let who = state.line().rules.who;
+    match who {
+        Who::Everybody => None,
+        Who::Visitors => super::visitors::sent_out(state, key),
+        Who::Nobody => (!PostLevel::Mods.admits(rank_of(&state.db, key))).then_some(Answer::Shut),
+        Who::Verified if ReadLevel::Verified.admits(rank_of(&state.db, key)) => None,
+        Who::Verified => Some(verified_only(state, key)),
+    }
+}
+
+/// What to tell `key` while being verified would change anything for them: they are not, and could ask to be. In the world of visitors
+/// that is no lock, and says so.
+pub fn unverified(state: &RelayState, key: &str) -> Option<Value> {
+    let who = state.line().rules.who;
+    if !matches!(who, Who::Verified | Who::Visitors) || ReadLevel::Verified.admits(rank_of(&state.db, key)) {
         return None;
     }
+    let mut told = verified_only(state, key).json();
+    if who == Who::Visitors {
+        told["verified_only"] = json!(false);
+        told["visitor"] = json!(true);
+    }
+    Some(told)
+}
+
+/// Who runs this server and whether `key` asked them to be let in, for whoever is not verified.
+fn verified_only(state: &RelayState, key: &str) -> Answer {
     let asked = state.db.asks_in(key).unwrap_or(false);
-    Some(Answer::VerifiedOnly { owner: owner_name(state), asked, days: state.line().rules.asks_kept_days })
+    Answer::VerifiedOnly { owner: owner_name(state), asked, days: state.line().rules.asks_kept_days }
 }
 
 /// The name of whoever runs this server; empty where nobody with a name does.
@@ -770,19 +928,21 @@ pub fn refuses(state: &RelayState, key: &str, id: &KeyId, kind: &str) -> bool {
 }
 
 /// Everybody in the world is asked for their badge again once in [`READ_EVERY_S`] seconds, a part of them each second: whoever has
-/// none any more (taken away, or the lock was just turned on) leaves the world and is told why.
+/// none any more (taken away, or the lock was just turned on) leaves the world and is told why. Where visitors may come in, whoever
+/// was verified meanwhile is one no more, and the other way round (visitors.rs).
 pub async fn badges_are_looked_at(state: &Arc<RelayState>, second: u64) {
-    if !state.line().rules.verified_only {
+    if state.line().rules.who == Who::Everybody {
         return;
     }
     let of_now: Vec<String> = {
         let world = state.game_world.read().await;
-        let players = world.entities.iter().filter(|(id, e)| e.entity_type == "player" && **id % READ_EVERY_S == second % READ_EVERY_S);
+        let players = world.entities.people().iter().filter(|(id, _)| **id % READ_EVERY_S == second % READ_EVERY_S);
         players.filter_map(|(_, e)| e.owner.clone()).collect()
     };
     for key in of_now {
+        super::visitors::looked_at(state, &key).await;
         if let Some(why) = locked_out(state, &key) {
-            tracing::info!("Game: somebody who is not verified any more stepped out of the world");
+            tracing::info!("Game: somebody the shared world is not open to any more stepped out of it");
             super::handlers::msg_handlers::despawn_player_now(state, &key).await;
             tell_answer(state, &key, &why);
         }
@@ -795,6 +955,8 @@ pub fn let_in(state: &RelayState, world: &GameWorld, key: &str, (address, tier):
     if world.find_player_entity(key).is_some() {
         return true;
     }
+    // Verified since their connection began: they are, from now on.
+    let tier = if ReadLevel::Verified.admits(rank_of(&state.db, key)) { tier.max(Tier::Verified) } else { tier };
     let answer = state.line().enter(key, address, tier, Instant::now());
     if answer != Answer::In {
         tell_answer(state, key, &answer);
@@ -803,7 +965,7 @@ pub fn let_in(state: &RelayState, world: &GameWorld, key: &str, (address, tier):
 }
 
 /// `game_line`: where `key` stands.
-fn tell_answer(state: &RelayState, key: &str, answer: &Answer) {
+pub(super) fn tell_answer(state: &RelayState, key: &str, answer: &Answer) {
     let mut place = answer.json();
     place["type"] = json!("game_line");
     tell(state, key, place);
@@ -823,8 +985,7 @@ pub fn friends_ahead(state: &RelayState) -> bool {
 
 /// Everybody in the shared world, for [`WorldLine::tick`].
 fn present(world: &GameWorld) -> Present<'_> {
-    let players = world.entities.values().filter(|e| e.entity_type == "player");
-    players.filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
+    world.entities.people().values().filter_map(|e| Some((e.owner.as_deref()?, (e.position, e.rotation)))).collect()
 }
 
 /// The line for as long as the server runs: once a second, whoever left or went quiet; every ten, the rules from

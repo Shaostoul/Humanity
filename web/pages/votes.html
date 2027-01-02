@@ -20,6 +20,7 @@
   <link rel="manifest" href="/shared/manifest.json">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/list-views.css">
   <style>
     /* The desktop's Votes (src/gui/pages/votes.rs): the page's name, two lines on how voting
        works, the two tab rows with New proposal and Refresh at the right, the form, then the proposals
@@ -68,6 +69,24 @@
     .gov-meter .no { --c: var(--danger); }
     .gov-meter b { position: relative; padding-left: 9px; font-weight: var(--text-weight); }
     .gov-mine { color: var(--accent); }
+    /* Questions with answers of their own (votes-open.js): a card for each answer, two or three to a row. */
+    .gov-chip.waits { color: var(--warning); }
+    #gov-ready[hidden] { display: none; }
+    #gov-ready h2 { font-size: var(--text-lg); margin: 0; }
+    .gov-answers { display: grid; gap: var(--space-sm); font-size: var(--text-base); grid-template-columns: repeat(auto-fill, minmax(max(min(15em, 100%), (100% - 2 * var(--space-sm)) / 3), 1fr)); }
+    .gov-answers.two { grid-template-columns: repeat(auto-fill, minmax(max(min(15em, 100%), (100% - var(--space-sm)) / 2), 1fr)); }
+    .gov-answer { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+    .gov-answer.wide { grid-column: 1 / -1; }
+    .gov-answer > * { margin: 0; }
+    .gov-answer h3 { font-size: var(--text-lg); overflow-wrap: anywhere; }
+    .gov-answer h3.yours { color: var(--accent); }
+    .gov-answer ul { padding-left: 1.2em; }
+    .gov-look { display: block; width: 100%; height: auto; border-radius: var(--radius); background: var(--bg-tertiary); }
+    @media (max-width: 767px) { .gov-closer { display: none; } } /* a phone's picture is as wide as it gets */
+    .gov-foot { margin-top: auto; }
+    .gov-foot > p { margin: var(--space-xs) 0; }
+    .gov-bar-thin { height: 8px; }
+    .gov-bar-thin.front > span { background: var(--success); }
     @media (pointer: coarse) {
       .gov-form > .hos-text { font-size: var(--text-base); }
     }
@@ -86,10 +105,10 @@
   <script src="/shared/pq-identity.js"></script>
   <!-- Real voting: pq.js provides the KAT-locked Dilithium3 derivation/signing,
        pq-relay-auth.js provides getPqIdentity (seed from localStorage). -->
-  <script src="/chat/pq.js?v=2026122506"></script>
+  <script src="/chat/pq.js?v=2027010160"></script>
   <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-  <script src="/shared/key-store.js?v=9"></script>
-  <script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+  <script src="/shared/key-store.js?v=2027010123"></script>
+  <script src="/shared/pq-relay-auth.js?v=2027010170"></script>
 
   <main id="page-app" class="hos-page dense column">
     <h1 class="hos-section-header" data-i18n="votes.title">Votes</h1>
@@ -134,6 +153,7 @@
       <p class="gov-status" id="propose-status" aria-live="polite"></p>
     </form>
 
+    <section id="gov-ready" hidden></section>
     <div class="gov-list" id="proposal-list" aria-live="polite"></div>
   </main>
 

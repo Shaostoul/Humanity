@@ -55,7 +55,7 @@ fn the_people_s_clock_is_put_right_without_a_jump() {
 #[test]
 fn the_square_shown_is_the_nearest_to_the_first_eye_by_one() {
     let square = humanity_ship::crowd_nav::FloorRect { min: (30.0, 0.0), max: (60.0, 50.0) };
-    let at = |id: &str, x: f32| Site { id: id.into(), corner: Vec3::new(x, 10.0, 0.0), square };
+    let at = |id: &str, x: f32| Site { id: id.into(), corner: Vec3::new(x, 10.0, 0.0), square, doors: Vec::new() };
     // The first two are both in sight of somebody on the first.
     let squares = [at("c", 90.0), at("a", 0.0), at("b", 1000.0)];
     let name = |eyes: &[Vec3]| choose(&squares, eyes, 130.0).map(|s| s.id.as_str());
@@ -70,7 +70,7 @@ fn the_square_shown_is_the_nearest_to_the_first_eye_by_one() {
 
 /// What the thread answers is what the planner works out, and working it out afresh changes nothing (the
 /// Dev page's switch). The people are put into the ship's own metres, only those in sight are kept, only
-/// those by its edge open doors, and only a near one shows a name, with what brings them.
+/// those by its edge or by a door on it open doors, and only a near one shows a name, with what brings them.
 /// Seen red with `everybody` leaving the corner out ("over the floor of the town centre: 0 of 18").
 #[test]
 fn the_people_shown_are_the_people_worked_out() {
@@ -93,7 +93,8 @@ fn the_people_shown_are_the_people_worked_out() {
     for (feet, _) in life.at_the_doors() {
         let (p, s) = (feet - site.corner, site.square);
         let in_by = (p.x - s.min.0).min(s.max.0 - p.x).min(p.z - s.min.1).min(s.max.1 - p.z);
-        assert!(in_by <= AT_THE_EDGE_M, "nobody opens a door from the middle: {in_by}");
+        let by_one = site.doors.iter().any(|d| (d.x - p.x).hypot(d.z - p.z) <= AT_THE_EDGE_M);
+        assert!(in_by <= AT_THE_EDGE_M || by_one, "nobody opens a door from the middle: {in_by}");
     }
     let one = all[0];
     let labels = life.labels(one.feet + Vec3::Y * 1.7, HomeFrame::at(Vec3::ZERO));
@@ -103,6 +104,27 @@ fn the_people_shown_are_the_people_worked_out() {
     assert!(label.name.contains(' ') && label.pos.y > one.feet.y + 1.6, "{} over their head", label.name);
     let Brings::Errand(errand) = one.brings else { panic!("the square's people come on errands") };
     assert!(!label.activity.is_empty() && label.activity != day.errands[errand].id, "in words: {}", label.activity);
+}
+
+/// NOBODY WALKS THROUGH THE SHUT DOOR OF THE STATION'S GLASS HEAD, which stands in the middle of the square: whoever comes within
+/// its reach opens it. Until 2027-01-01 only those by the square's edge opened a door.
+#[test]
+fn whoever_comes_to_the_station_s_door_opens_it() {
+    let (day, a) = answered(&mut None, 12.25, false);
+    let site = a.what.site.clone();
+    assert!(!site.doors.is_empty(), "the station's glass head stands on the square");
+    let eye = site.corner + site.doors[0];
+    let mut met = 0;
+    for s in 0..900 {
+        for p in everybody(&a, &day, a.what.block as f64 * BLOCK_S + f64::from(s), &[eye]) {
+            let at = p.feet - site.corner;
+            if at.y.abs() < 1.0 && site.doors.iter().any(|d| (d.x - at.x).hypot(d.z - at.z) < 2.6) {
+                assert!(p.by_a_door, "{} at {at:?}", p.id);
+                met += 1;
+            }
+        }
+    }
+    assert!(met > 20, "people come up from the station at lunch: {met}");
 }
 
 /// THE PEOPLE ON THE TOWN HALL'S ROOF sit on the benches that stand there and have their hands in the leaves. Whoever sits

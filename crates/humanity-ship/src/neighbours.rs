@@ -846,6 +846,7 @@ mod tests {
     /// where you are, the few nearest parks and commons, and an open plot however far; the rest are copies. Nobody having said
     /// where you are, that is your own plot. Down the ring they are the twelve there, with your own home, and not
     /// one of those round it.
+    /// Seen red 2027-01-01 with the nearest not sorted out.
     #[test]
     fn which_homes_stand_whole() {
         let stands = |ship: &ShipStructure| -> BTreeSet<String> { ship.standing_neighbours().iter().map(|p| p.id.clone()).collect() };
@@ -878,6 +879,42 @@ mod tests {
         ship.around = None;
         ship.open.plots.insert("r0-4-0".into());
         assert_eq!(stands(&ship).difference(&at_middle).collect::<Vec<_>>(), ["r0-4-0"], "a home you may walk into stands");
+    }
+
+    /// THE NEAREST ARE FOUND WITHOUT READING EVERY PLOT'S NAME, and they are the same ones in the same order: held against sorting all
+    /// of them, from spots all over both ends of the ring, with few, none and more asked for than there are, and with an open home far off.
+    /// Every picture asks which homes stand (engine/plot_copies.rs).
+    /// Seen red 2027-01-01 with the nearest not sorted out.
+    #[test]
+    fn neighbours_the_nearest_are_the_same_ones_however_they_are_found() {
+        use crate::home_cells::Stand;
+        let mut ship = on("r0-32-0");
+        let by_sorting_all = |ship: &ShipStructure, at: (f32, f32)| -> Vec<String> {
+            let few = ship.stand.expect("how many stand");
+            let all: Vec<&Plot> = ship.neighbour_plots().collect();
+            let mut stands: BTreeSet<usize> = (0..all.len()).filter(|i| ship.open.plots.contains(&all[*i].id)).collect();
+            for (of, n) in [(false, few.homes), (true, few.shared)] {
+                let mut near: Vec<usize> = (0..all.len()).filter(|i| crate::ring_plots::shared_cell_plot(&all[*i].id).is_some() == of).collect();
+                near.sort_by(|a, b| ship.off_plot(all[*a], at).total_cmp(&ship.off_plot(all[*b], at)));
+                stands.extend(near.into_iter().take(n));
+            }
+            stands.into_iter().map(|i| all[i].id.clone()).collect()
+        };
+        let (asked, all) = (ship.stand.expect("how many stand"), ship.plots.len());
+        ship.open.plots.insert("r0-4-0".into());
+        for stand in [asked, Stand { homes: 0, ..asked }, Stand { shared: 0, ..asked }, Stand { homes: 1, shared: 1 }, Stand { homes: all, shared: all }] {
+            ship.stand = Some(stand);
+            for k in 0..40 {
+                let p = &ship.plots[k * 7919 % all];
+                let at = (p.origin.0 + k as f32, p.origin.2 - 2.0 * k as f32);
+                let found: Vec<String> = ship.standing_from(at).into_iter().map(|p| p.id.clone()).collect();
+                assert_eq!(found, by_sorting_all(&ship, at), "{stand:?} from {at:?}, {}", p.id);
+            }
+        }
+        ship.stand = Some(asked);
+        let start = std::time::Instant::now();
+        (0..20).for_each(|_| drop(std::hint::black_box(ship.standing_from(ship.stands_round()))));
+        println!("{all} plots: {:.3} ms a time", start.elapsed().as_secs_f64() * 50.0);
     }
 
     /// AS YOU WALK the homes round you are baked again only when others stand, and one made on another thread is taken as
@@ -919,7 +956,8 @@ mod tests {
         let view = neighbour_view(&ship);
         let others: Vec<&Plot> = ship.standing_neighbours();
         let parks = others.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).count();
-        assert!(others.len() - parks >= 10 && parks == 6, "the homes that stand and the ring's parks: {} and {parks}", others.len() - parks);
+        let few = ship.stand.expect("the shipped ship says how many").shared;
+        assert!(others.len() - parks >= 10 && parks == few, "the homes that stand and what the ring shares: {} and {parks}", others.len() - parks);
         for p in &others {
             let street = ship.zone_index(&p.door.zone).unwrap_or_else(|| panic!("{}'s street {}", p.id, p.door.zone));
             let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();
@@ -1156,7 +1194,9 @@ mod tests {
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
         // rooms and doors are hundreds of vertices; a park's low edge walls about two hundred).
         let m = away.generate_meshes();
-        for p in away.standing_neighbours() {
+        // (A meadow has no wall at all, and is its ground.)
+        let walled = |p: &&&Plot| HomeDesign::built_in_ref(&p.kind).is_none_or(|d| d.body.open_shell.iter().any(|s| s.height > 0.0));
+        for p in away.standing_neighbours().iter().filter(walled) {
             let (lo, hi) = p.aabb();
             let n = wall_points(&m).into_iter().filter(|q| inside_xz(*q, lo, hi)).count();
             let least = if crate::ring_plots::shared_cell_plot(&p.id).is_some() { 100 } else { 300 };

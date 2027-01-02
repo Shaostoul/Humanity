@@ -208,7 +208,7 @@ fn a_new_character_gets_the_home_that_was_picked() {
     assert!(gs.build.showroom_confirm, "Enter commits the pairing");
     assert_eq!(
         live_save::choice_for(&SaveSlot::Offline),
-        Some(live_save::Choice { start: "homestead".into(), household: "solo".into(), place: None }),
+        Some(live_save::Choice { start: "homestead".into(), household: "solo".into(), place: None, starts_on: None }),
         "Enter remembers the new home for your own home's save"
     );
 
@@ -229,6 +229,18 @@ fn a_world_not_made_yet_opens_on_somebody_new() {
     assert!(gs.player.launcher_who.is_empty() && gs.player.launcher_where_kind == LauncherWhere::Home, "nobody yet, in a home of their own");
     assert_eq!(gs.player.character_name, t("characters.default_name"));
     assert!(!gs.player.launcher_new_character, "once");
+}
+
+/// Somebody new is called what the person calls themselves, and the plain name only when they said none.
+///
+/// Seen red 2027-01-01 with the plain name for everybody.
+#[test]
+fn somebody_new_takes_the_chosen_name() {
+    let mut gs = new_home_state();
+    assert_eq!(name_for_new(&gs), t("characters.default_name"));
+    gs.profile.user_name = " Nia ".into();
+    new_character(&mut gs);
+    assert_eq!(gs.player.character_name, "Nia");
 }
 
 /// SO DOES EVERY OTHER WAY IN WHILE THERE IS NOBODY TO GO ON WITH (2027-01-01): the corner's Start opened it on the world's own plain

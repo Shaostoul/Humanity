@@ -19,8 +19,11 @@ fn at_home_on(plot: &str) -> GuiState {
     state
 }
 
+/// What the home on the plot wears that its house was not built with.
 fn picks(state: &GuiState) -> Vec<(String, String)> {
-    own_home(state).expect("a homestead has a house").finishes.clone().into_iter().collect()
+    let body = own_home(state).expect("a homestead has a house");
+    let built = &house_of("homestead", body).expect("a shipped house").1.body.finishes;
+    body.finishes.clone().into_iter().filter(|(c, p)| built.get(c) != Some(p)).collect()
 }
 
 /// A PICK IS WORN AND KEPT: a click on a name sets the home's own finish and marks the home changed, which
@@ -39,10 +42,13 @@ fn a_click_on_a_name_finishes_the_house_and_marks_it_changed() {
     kit.click(&mut state, "Solar tiles, two slopes");
     kit.click(&mut state, "Geraniums");
     assert!(kit.drawn(&mut state, "Flowers: Geraniums"));
-    assert_eq!(picks(&state).len(), 4);
+    kit.click(&mut state, "Woven hazel (wattle)");
+    assert_eq!(picks(&state).len(), 5);
     state.build.construction_structure_dirty = false;
     kit.click(&mut state, t("home_outside.reset"));
     assert!(picks(&state).is_empty() && state.build.construction_structure_dirty, "all of it taken back");
+    // Its fences are of boards as it was built, so that is what comes back.
+    assert!(kit.drawn(&mut state, "Fence: Timber boards") && !kit.shows(&mut state, t("home_outside.reset")));
 }
 
 /// WHOEVER WANTS A FENCE PUTS ONE UP (the operator, 2026-12-31): the garden is open until they click, the fence is saved with the

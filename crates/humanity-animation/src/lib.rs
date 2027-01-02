@@ -69,6 +69,7 @@ pub mod library;
 pub mod look;
 pub mod motion;
 pub mod muscles;
+pub mod near_skin;
 mod over_skirt;
 pub mod pose;
 pub mod seams;

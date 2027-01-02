@@ -75,6 +75,8 @@ pub enum Tint {
     Skin,
     Hair,
     Eyes,
+    /// The swimwear's, which an adult wears who wears nothing else.
+    Swim,
 }
 
 /// The file's corners.
@@ -102,15 +104,24 @@ pub struct EditLook {
     past: Vec<Look>,
     /// The figure was turned once: the line that says how is gone.
     turned: bool,
+    /// Whose figure is looked at.
+    pub(super) looked: super::figures::Looked,
+    /// What the figure is seen as, and doing.
+    pub study: super::figures::Study,
 }
 
 impl EditLook {
+    /// The figure looked at in place of the look's own (`player_look::with_figure`), while the page is open.
+    pub fn figure(&self) -> Option<&str> {
+        self.looked.at()
+    }
+
     /// Opened anew: nothing to undo, and open on what it was opened for: the clothes at a wardrobe (mode 2), else the first.
     /// Whether it was open already.
     fn begin(&mut self, plan: &Plan, mode: u8, pass: u64) -> bool {
         let again = self.drawn != 0 && (self.drawn..=self.drawn + 1).contains(&pass);
         if !again {
-            (self.now, self.past) = (None, Vec::new());
+            (self.now, self.past, self.looked, self.study) = (None, Vec::new(), Default::default(), Default::default());
         }
         if !again || self.mode != mode {
             let clothes = plan.corners.iter().find(|c| mode == 2 && c.parts.contains(&Part::Wardrobe));
@@ -186,6 +197,7 @@ pub(super) fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
     let (wide, both) = panels(screen.width());
     let pass = ctx.cumulative_pass_nr();
     let again = state.build.edit_look.begin(plan, state.build.showroom_mode, pass);
+    super::figures::key(ctx, state);
     // The wall of people keeps its order, and who was picked on it, while the page is open, its corner or not (faces.rs).
     let wall = &mut state.player.characters.wall;
     wall.drawn = if again && wall.drawn != 0 { pass } else { 0 };
@@ -321,7 +333,12 @@ fn strip(ctx: &Context, theme: &Theme, top: bool, ends: [f32; 2], add: impl FnOn
     });
 }
 
-/// How to turn the figure and come closer, written over the stage until somebody did.
+/// The narrowest the words on turning the figure are written, points: a column narrower than this had one
+/// or two words a line, down the whole figure (BUG-944).
+const TURN_WORDS_LEAST: f32 = 200.0;
+
+/// How to turn the figure and come closer, written over the stage until somebody did. Beside an open
+/// panel in a small window there is no room for them: they wait until it is shut.
 fn say_how_to_turn(ctx: &Context, theme: &Theme, state: &mut GuiState, panels: &[Rect; 2]) {
     let look = &mut state.build.edit_look;
     look.turned |= ctx.input(|i| i.pointer.is_decidedly_dragging()) && !ctx.egui_is_using_pointer();
@@ -332,10 +349,14 @@ fn say_how_to_turn(ctx: &Context, theme: &Theme, state: &mut GuiState, panels: &
     let left = if panels[0].is_positive() { panels[0].right() } else { screen.left() };
     let right = if panels[1].is_positive() { panels[1].left() } else { screen.right() };
     let bar = corners::row_height(ctx, theme);
+    let room = right - left - 2.0 * bar;
+    if room < TURN_WORDS_LEAST {
+        return;
+    }
     ctx.root_ui(|root| {
         let p = root.painter().with_clip_rect(screen);
         let font = egui::FontId::proportional(theme.font_size_small);
-        let mut job = egui::text::LayoutJob::simple(t("characters.orbit_line").to_string(), font, theme.text_primary(), (right - left - 2.0 * bar).max(bar));
+        let mut job = egui::text::LayoutJob::simple(t("characters.orbit_line").to_string(), font, theme.text_primary(), room);
         job.halign = egui::Align::Center;
         let g = p.layout_job(job);
         let at = Pos2::new((left + right) * 0.5, screen.bottom() - 2.5 * bar - g.size().y);

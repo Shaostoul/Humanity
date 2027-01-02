@@ -151,7 +151,7 @@ top right, and it is at the end of the list that opens):
   where you are.
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Game bottom left and
   Chat bottom right, each in its own colour. Beside Life stand the date and time (press them to
-  open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
+  open the Calendar on the day they show; with Settings > Look and language > Time zone set to UTC, the
   clock writes UTC after the time), then Back and Forward. Three
   corners open a page of their own: Life opens your Profile, System opens Settings and Game opens the worlds you can
   play in.
@@ -162,7 +162,7 @@ top right, and it is at the end of the list that opens):
   small window the icons stand alone). Rest the pointer on one to read what it is for. If you would rather have only the
   icons, or only the names, choose so under **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
   after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
-  notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
+  notes press Planner, then Notes; for a how-to, Library, then How-to. On a window too low for all of a part's icons, the last one is **More**, which lists
   every page of that part; System's opens with the **title screen**, the app's first screen (on the website, the front page). Beside Game a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
   The **bell**, at
@@ -180,11 +180,11 @@ top right, and it is at the end of the list that opens):
 **To make everything larger or smaller**, press the button that shows a number like **100%**. With the four
 corners it is beside the WIP band, top right; with the two rows it stands near the right end of the bar; on a
 phone, or with Menu and path, it is at the top right of the Menu page. Press minus, plus or one of the
-sizes: the change shows at once, on every page. The same choice is in Settings > Basics > Size of everything.
+sizes: the change shows at once, on every page. The same choice is in Settings > Look and language > Size of everything.
 
 **To change the language**, press the button just left of it, which shows the language in use in short
 (**EN** for English). Its list gives every language by its own name, and the words change as soon as you choose one. The same choice
-is in Settings > Basics > Language.
+is in Settings > Look and language > Language.
 
 **Each page explains itself.** On a computer, a page's guide stands beside it, at the right. **Fold** puts it
 away, and the **Guide** tab at the right edge of the page brings it back; each page remembers what you chose. In a
@@ -196,7 +196,7 @@ Help.
 **Size of everything**: it makes the words, the buttons and the menus larger together. (In the desktop app, Ctrl
 with + or - does the same on any page.)
 
-**For shorter menus** in the desktop app, turn off **Developer mode** in Settings > Basics. The pages for the
+**For shorter menus** in the desktop app, turn off **Developer mode** in Settings > Look and language. The pages for the
 people who build HumanityOS, such as Dev and Testing, leave the menus. Bugs stays, so you can always report a problem.
 
 ## Your character and your home in the game
@@ -429,7 +429,7 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   turns on a light you carry (a small flashlight if you have no other), **F12** saves a picture of the screen, on any
   page too, and **P** opens a camera to photograph the world with. Your pictures go to a HumanityOS folder in your
   Pictures. Change any key in Settings > Controls.
-- **If moving or flashing pictures trouble you,** turn on **Reduce motion** in Settings > Basics: your view stays
+- **If moving or flashing pictures trouble you,** turn on **Reduce motion** in Settings > Look and language: your view stays
   steady as you walk, hot air and blasts no longer bend the picture, and lightning is a slow glow. **Soften
   flashes**, in the same place in the desktop app, lets bright flashes come up slowly, such as the burst of light when you wake
   after dying; Reduce motion does that too. With them on or off,

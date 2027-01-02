@@ -37,7 +37,6 @@
 
   G.load()
     .then(function (data) {
-      document.getElementById('game-lead').textContent = i18n.t('your_home.example_lead', { start: data.start.name });
       var lay = data.your_home_layout;
       cardsEl.style.setProperty('--card-least', lay.card_width + 'px');
       lay.widgets.forEach(function (id) {

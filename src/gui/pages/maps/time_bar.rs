@@ -27,9 +27,14 @@ pub(crate) fn set_clock_for_snapshot(seconds_since_j2000: Option<f64>) {
     TEST_NOW_SINCE_J2000.with(|c| c.set(seconds_since_j2000));
 }
 
-/// Seconds since J2000.0 corresponding to the current real-world clock.
-/// Used to initialize sim_time so the user sees today's planetary
-/// configuration without scrubbing.
+/// The sky's "now": the world's own date and time in a world (one calendar for the sky, the seasons
+/// and the crops, docs/design/game-clock.md), today's real one with none.
+pub(super) fn sky_now(maps: &crate::gui::MapsState) -> f64 {
+    maps.me.as_ref().map_or_else(current_real_time_seconds_since_j2000, |m| m.sky_seconds)
+}
+
+/// Seconds since J2000.0 corresponding to the current real-world clock:
+/// today's planetary configuration, for a map with no world under it.
 pub(crate) fn current_real_time_seconds_since_j2000() -> f64 {
     #[cfg(test)]
     if let Some(t) = TEST_NOW_SINCE_J2000.with(|c| c.get()) {
@@ -96,8 +101,16 @@ fn format_sim_speed(speed: f64) -> String {
     if speed < 0.0 { tf("maps.time.rewinding", &[("speed", &unit)]) } else { unit }
 }
 
+/// One button that moves the map's clock by `days`.
+fn jump(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sign: &str, name: &str, hint: &'static str, days: f64) {
+    if widgets::Button::secondary(sign).called(name).hint(hint).show(ui, theme) {
+        state.tools.maps.sim_time_seconds += days * 86_400.0;
+    }
+}
+
 /// Render the time controls bar at the top of the Solar System view.
-/// Operator can pause / play / fast-forward / rewind / jump to "now".
+/// Operator can pause / play / fast-forward / rewind / jump to "now". Closed it is the date and one button (2027-01-01,
+/// docs/design/page-walk-2027-01.md: sixteen buttons stood over the sky); off the game's clock, the way back to it and the speed too.
 pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let frame = egui::Frame::NONE
         .fill(egui::Color32::from_rgb(15, 15, 22))  // theme-exempt: Maps time bar bg
@@ -112,6 +125,13 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     .monospace()
                     .strong(),
             );
+            if widgets::Button::secondary(t("maps.time.change")).active(state.tools.maps.time_open).hint("maps.time.change_hint").show(ui, theme) {
+                state.tools.maps.time_open = !state.tools.maps.time_open;
+            }
+            let open = state.tools.maps.time_open;
+            if !open && state.tools.maps.live {
+                return;
+            }
             ui.separator();
 
             // ── Live (Maps increment 1; was "Now"): back on the game's own
@@ -124,27 +144,19 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             {
                 state.tools.maps.live = true;
                 state.tools.maps.sim_speed = 0.0;
-                state.tools.maps.sim_time_seconds = state.tools.maps.me.as_ref().map_or_else(current_real_time_seconds_since_j2000, |m| m.sky_seconds);
+                state.tools.maps.sim_time_seconds = sky_now(&state.tools.maps);
+            }
+            if !open {
+                ui.label(RichText::new(format_sim_speed(state.tools.maps.sim_speed)).size(theme.font_size_small).color(theme.text_muted()).italics());
+                return;
             }
             ui.separator();
 
             // ── Transport controls ──
             // « » jump by 1 month at a time; ⏪ ⏩ jump by 1 day. Operator
             // can combine with play/pause to scrub the orbits visually.
-            if widgets::Button::secondary("«")
-                .called(t("maps.time.back_month"))
-                .hint("maps.time.back_month_hint")
-                .show(ui, theme)
-            {
-                state.tools.maps.sim_time_seconds -= 30.0 * 86_400.0;
-            }
-            if widgets::Button::secondary("⏪")
-                .called(t("maps.time.back_day"))
-                .hint("maps.time.back_day_hint")
-                .show(ui, theme)
-            {
-                state.tools.maps.sim_time_seconds -= 86_400.0;
-            }
+            jump(ui, theme, state, "«", t("maps.time.back_month"), "maps.time.back_month_hint", -30.0);
+            jump(ui, theme, state, "⏪", t("maps.time.back_day"), "maps.time.back_day_hint", -1.0);
             // Play / Pause: toggle between sim_speed = 0 and the last used speed.
             let playing = state.tools.maps.sim_speed != 0.0;
             let label = if playing { t("maps.time.pause") } else { t("maps.time.play") };
@@ -159,20 +171,8 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                     state.tools.maps.sim_speed = 86_400.0;
                 }
             }
-            if widgets::Button::secondary("⏩")
-                .called(t("maps.time.forward_day"))
-                .hint("maps.time.forward_day_hint")
-                .show(ui, theme)
-            {
-                state.tools.maps.sim_time_seconds += 86_400.0;
-            }
-            if widgets::Button::secondary("»")
-                .called(t("maps.time.forward_month"))
-                .hint("maps.time.forward_month_hint")
-                .show(ui, theme)
-            {
-                state.tools.maps.sim_time_seconds += 30.0 * 86_400.0;
-            }
+            jump(ui, theme, state, "⏩", t("maps.time.forward_day"), "maps.time.forward_day_hint", 1.0);
+            jump(ui, theme, state, "»", t("maps.time.forward_month"), "maps.time.forward_month_hint", 30.0);
             ui.separator();
 
             // ── Speed preset buttons ──
@@ -185,7 +185,6 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 (t("maps.time.preset_ten_years"), 10.0 * 365.25 * 86_400.0),
             ] {
                 let is_active = (state.tools.maps.sim_speed - speed).abs() < 1e-3;
-                let is_active_neg = (state.tools.maps.sim_speed + speed).abs() < 1e-3;
                 if widgets::Button::secondary(label)
                     .active(is_active)
                     .tooltip(t("maps.time.speed_hint"))
@@ -193,8 +192,6 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 {
                     state.tools.maps.sim_speed = speed;
                 }
-                // Rewind variant — right-click NOT available so use a small "-" prefix button.
-                let _ = is_active_neg;
             }
             // Rewind toggle: flip the sign of sim_speed.
             if widgets::Button::secondary(t("maps.time.reverse"))
@@ -220,9 +217,12 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             });
         });
 
+        if !state.tools.maps.time_open {
+            return;
+        }
         // ── Scrubber — slide to jump days/months/years quickly ──
         // Range is ±10 years from today's date, scaled in days.
-        let now = current_real_time_seconds_since_j2000();
+        let now = sky_now(&state.tools.maps);
         let mut offset_days = (state.tools.maps.sim_time_seconds - now) / 86_400.0;
         // The wall clock runs on between the frame that set sim time to "now"
         // and this one, so a paused view at today read "-0.00". Anything

@@ -108,6 +108,10 @@ pub(super) fn leave_out(design: &mut HomeDesign, machines: &mut HouseholdMachine
         }
         for (o, _) in w.openings.iter_mut().zip(doors).filter(|(o, into)| *into && matches!(o.kind, OpeningKind::Door)) {
             (o.locked, o.auto_open, o.control_panel) = (true, false, false);
+            // A doorway that stands open gets a room's door to be closed by.
+            if !o.has_leaf() {
+                o.style = "room".into();
+            }
         }
         true
     });

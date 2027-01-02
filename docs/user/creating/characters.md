@@ -72,7 +72,7 @@ id,name,slot,r,g,b,description,model,covers
 | `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`), or one of the space suit's mounts for armor in `characters/layers.ron`. |
 | `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
 | `description` | A short sentence. |
-| `model` | Optional. The id of a modelled garment in `characters/garments.ron` or in one of the files of our own beside it (`helmets.ron`, `gloves_boots.ron`, `hats.ron`, `packs.ron`, `coats.ron`, `knits.ron`, `skirts.ron`, `swimwear.ron`), or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron` or in one of the files of our own beside it (`helmets.ron`, `gloves_boots.ron`, `hats.ron`, `packs.ron`, `coats.ron`, `dresses.ron`, `knits.ron`, `skirts.ron`, `swimwear.ron`), or of a plate in `characters/layers.ron`. `:top` or `:legs` behind an outfit's id is that half of it by itself. With a `/` between two ids, each body wears the one made for it. Leave it out for a plain painted piece. |
 | `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
 
 There are three kinds of clothing:
@@ -222,7 +222,7 @@ lives") and the "Built" sections after it:
   `as_made` lists outfits that also come short, as they were made.
 - `dyes.ron`: the colours clothes come in, written as web pages write them (`"#c4622d"`). People who did not choose their clothes
   are dealt one for the top and one for the legs. Try it: put a colour of yours into `tops` three times, save, and look round
-  the square. `under` is
+  the square. Nobody is dealt a colour close to their own skin; `apart_from_skin` says how close is too close. `under` is
   the space suit's colour under clothes, for whoever has not picked one. The notes at its top explain the rest.
 - `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
   nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe, the locks long hair falls in, and how far past the hairline short hair may hang

@@ -39,6 +39,12 @@ pub struct StageLamp {
 #[serde(deny_unknown_fields)]
 pub struct Stage {
     pub lamps: Vec<StageLamp>,
+    /// How bright a white shirt facing the person is shown, whatever stands behind the figure: 1 is the screen's own white.
+    pub white_shown: f32,
+    /// For skin that gives back less light than the first of these, the white shirt is shown brighter too, up to so many times.
+    pub dark_skin: (f32, f32),
+    /// How many times brighter or dimmer than written above the lamps may get for it, (least, most).
+    pub brighter: (f32, f32),
     /// How far a lamp's light goes, metres.
     pub reach_m: f32,
     /// How far from the figure the camera starts, and how near and how far the wheel takes it, metres.

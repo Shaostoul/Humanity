@@ -156,7 +156,7 @@ fn a_greenhouse_that_cannot_be_built_is_refused() {
 fn a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings() {
     let (body, builds) = (homestead(), builds());
     let panels = crate::door_panels::panel_placements(&body);
-    let openings: Vec<_> = body.walls.iter().flat_map(|w| w.openings.iter().map(move |o| (w, o))).filter(|(_, o)| o.width > 0.01).collect();
+    let openings: Vec<_> = body.walls.iter().flat_map(|w| w.openings.iter().map(move |o| (w, o))).filter(|(_, o)| o.width > 0.01 && o.has_leaf()).collect();
     assert_eq!(panels.len(), openings.len());
     let (mut glazed, mut into) = (0, 0);
     for (p, (w, o)) in panels.iter().zip(&openings) {
@@ -234,4 +234,18 @@ fn every_pane_of_a_greenhouse_looks_somewhere() {
         }
     }
     assert!(panes > 100, "{panes} triangles of glass");
+}
+
+/// A SLIDING DOOR IN A WALL OF GLASS IS OF THAT GLASS: the station's head on the square had three slabs of steel in its glass. It
+/// slides away beside its opening, so it is not drawn once it is open, as a greenhouse's in front of its wall is.
+#[test]
+fn a_sliding_door_in_a_wall_of_glass_is_of_glass() {
+    let ship = crate::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
+    let town = ship.zones.iter().find(|z| z.id == "town-centre").expect("a town centre");
+    let doors: Vec<_> = crate::door_panels::panel_placements(&town.body).into_iter().filter(|p| p.style == "slide" && (p.center.x - 39.8).abs() < 0.2).collect();
+    assert_eq!(doors.len(), 3, "the head's two lifts and its stair");
+    for p in &doors {
+        let g = p.glazed.unwrap_or_else(|| panic!("the door at {:?} is a slab", p.center));
+        assert!(g.glass == 4 && !g.hangs, "{g:?}");
+    }
 }

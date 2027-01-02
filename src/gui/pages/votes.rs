@@ -21,6 +21,7 @@ use humanity_core::i18n::{t, t_marked, tf, tn};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, Hint};
 use crate::gui::GuiState;
+use super::votes_open::{self, Ask, May, OpenView, VoteWords};
 
 /// One proposal joined for display: index row + payload title/body + tally.
 #[derive(Debug, Clone)]
@@ -34,6 +35,8 @@ pub struct ProposalView {
     pub title: String,
     pub body: String,
     pub tally: Option<TallyView>,
+    /// A question with answers of its own, and how it stands (votes_open.rs); it has no `tally`.
+    pub open: Option<OpenView>,
 }
 
 /// Weighted tally (vote weight = trust score at vote time, capped 0.95).
@@ -73,6 +76,9 @@ pub struct ProposalKind {
 pub struct Feed {
     pub proposals: Vec<ProposalView>,
     pub kinds: Vec<ProposalKind>,
+    /// Whether this person may open a question without a last day on this server.
+    pub may_open: bool,
+    pub words: VoteWords,
 }
 
 /// The words for a kind of proposal, by its wire id: `votes.type_<id>` from the words file,
@@ -140,6 +146,9 @@ fn is_failure_status(status: &str) -> bool {
     })
 }
 
+/// The words for a proposal of the form that was sent; the form empties with it.
+const FORM_SENT: &str = "votes.proposal_submitted";
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -168,12 +177,10 @@ fn fmt_window(opens_at: i64, closes_at: i64, now: i64) -> (bool, String) {
     }
 }
 
-/// Decode a signed object's base64 CBOR payload and pull the `title` + `body`
+/// Decode a signed object's CBOR payload and pull the `title` + `body`
 /// text fields (how proposal content travels; the index row doesn't carry them).
-fn payload_texts(payload_b64: &str) -> Option<(String, String)> {
-    use base64::Engine as _;
-    let bytes = base64::engine::general_purpose::STANDARD.decode(payload_b64).ok()?;
-    let value = humanity_protocol::encoding::from_canonical_bytes(&bytes).ok()?;
+fn payload_texts(payload: &[u8]) -> Option<(String, String)> {
+    let value = humanity_protocol::encoding::from_canonical_bytes(payload).ok()?;
     let ciborium::Value::Map(entries) = value else { return None };
     let mut title = String::new();
     let mut body = String::new();
@@ -192,8 +199,9 @@ fn payload_texts(payload_b64: &str) -> Option<(String, String)> {
 /// Blocking: the kinds the server takes, then the proposals, each joined with its payload
 /// title/body + tally. Individual object/tally failures degrade gracefully (untitled / no
 /// tally) rather than failing the whole list, and kinds the server does not serve leave the
-/// list empty (the form says so).
-fn fetch_proposals_blocking(base: &str) -> Result<Feed, String> {
+/// list empty (the form says so). `key` is the public key of who asks: the server says which vote
+/// of an open question is theirs, and whether they may open one.
+pub(super) fn fetch_proposals_blocking(base: &str, key: &str) -> Result<Feed, String> {
     #[derive(serde::Deserialize)]
     struct IndexRow {
         proposal_object_id: String,
@@ -231,7 +239,9 @@ fn fetch_proposals_blocking(base: &str) -> Result<Feed, String> {
             .into_body().read_to_string()
             .map_err(|e| e.to_string())
     };
-    let kinds = get(&format!("{base}/api/v2/proposal-types")).map(|s| kinds_from(&s)).unwrap_or_default();
+    let types = get(&format!("{base}/api/v2/proposal-types?key={key}")).unwrap_or_default();
+    let kinds = kinds_from(&types);
+    let may_open = serde_json::from_str::<serde_json::Value>(&types).is_ok_and(|v| v["may_open"] == true);
     let rows: Vec<IndexRow> = serde_json::from_str(&get(&format!("{base}/api/v2/proposals?limit=50"))?)
         .map_err(|e| format!("proposal list: {e}"))?;
     // Circuit breaker (adversarial review 2026-07-01): the join is up to 2 GETs
@@ -256,16 +266,25 @@ fn fetch_proposals_blocking(base: &str) -> Result<Feed, String> {
                 consecutive_failures += 1;
             }
         }
-        let (title, body) = joined
-            .and_then(|s| serde_json::from_str::<ObjectResp>(&s).ok())
-            .and_then(|o| payload_texts(&o.payload_b64))
-            .unwrap_or_else(|| (t("votes.untitled").to_string(), String::new()));
+        let payload = joined.and_then(|s| serde_json::from_str::<ObjectResp>(&s).ok()).and_then(|o| {
+            use base64::Engine as _;
+            base64::engine::general_purpose::STANDARD.decode(o.payload_b64).ok()
+        });
+        let (title, body) =
+            payload.as_deref().and_then(payload_texts).unwrap_or_else(|| (t("votes.untitled").to_string(), String::new()));
+        let question = payload.as_deref().and_then(humanity_protocol::open_votes::Question::read);
         let tally = if consecutive_failures < GIVE_UP_AFTER {
-            get(&format!("{base}/api/v2/proposals/{}/tally", r.proposal_object_id)).ok()
+            get(&format!("{base}/api/v2/proposals/{}/tally?key={key}", r.proposal_object_id)).ok()
         } else {
             None
-        }
-        .and_then(|s| serde_json::from_str::<TallyResp>(&s).ok())
+        };
+        let open = question.map(|question| OpenView {
+            question,
+            standing: tally.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default(),
+        });
+        let tally = tally
+            .filter(|_| open.is_none())
+            .and_then(|s| serde_json::from_str::<TallyResp>(&s).ok())
             .map(|tr| TallyView {
                 yes_weight: tr.yes_weight,
                 no_weight: tr.no_weight,
@@ -287,14 +306,15 @@ fn fetch_proposals_blocking(base: &str) -> Result<Feed, String> {
             title,
             body,
             tally,
+            open,
         });
     }
-    Ok(Feed { proposals: out, kinds })
+    Ok(Feed { proposals: out, kinds, may_open, words: VoteWords::load(&humanity_core::storage::data_dir()) })
 }
 
 /// Build + Dilithium-sign a `vote_v1` object referencing `proposal_id`.
 /// Uses the exact same ObjectBuilder/keypair code the relay verifies with.
-fn build_vote(keys: &crate::net::keys::IdentityKeys, proposal_id: &str, choice: &str) -> Result<humanity_protocol::object::Object, String> {
+pub(super) fn build_vote(keys: &crate::net::keys::IdentityKeys, proposal_id: &str, choice: &str) -> Result<humanity_protocol::object::Object, String> {
     use humanity_protocol::encoding::{cbor_map, cbor_text};
     let payload = cbor_map(vec![("choice", cbor_text(choice))]);
     let builder = humanity_protocol::object::ObjectBuilder::new("vote_v1")
@@ -344,7 +364,7 @@ fn submission_json(obj: &humanity_protocol::object::Object) -> serde_json::Value
 }
 
 /// Blocking: POST a signed object to the relay in its JSON form.
-fn post_signed_object(base: &str, obj: &humanity_protocol::object::Object) -> Result<(), String> {
+pub(super) fn post_signed_object(base: &str, obj: &humanity_protocol::object::Object) -> Result<(), String> {
     let submission = submission_json(obj);
     match crate::net::http::refusal(
         crate::net::http::post(&format!("{base}/api/v2/objects"))
@@ -355,8 +375,10 @@ fn post_signed_object(base: &str, obj: &humanity_protocol::object::Object) -> Re
     ) {
         Ok(_) => Ok(()),
         Err(crate::net::http::Failed::Refused(code, resp)) => {
-            let body: String = crate::net::http::text(resp).unwrap_or_default().chars().take(200).collect();
-            Err(format!("server rejected ({code}): {body}"))
+            // The server's own words where it gave some ("This vote has closed").
+            let text = crate::net::http::text(resp).unwrap_or_default();
+            let said = serde_json::from_str::<serde_json::Value>(&text).ok().and_then(|v| v["error"].as_str().map(str::to_string));
+            Err(said.unwrap_or_else(|| format!("server rejected ({code}): {}", text.chars().take(200).collect::<String>())))
         }
         Err(e) => Err(format!("network: {e}")),
     }
@@ -375,6 +397,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if !state.governance.votes_fetched_for.is_empty() && state.governance.votes_fetched_for != base {
         state.governance.votes_proposals.clear();
         state.governance.votes_kinds.clear();
+        state.governance.votes_may_open = false;
         state.governance.votes_fetched_for.clear();
         state.governance.votes_error.clear();
     }
@@ -402,6 +425,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 }
                             }
                             state.governance.votes_kinds = feed.kinds;
+                            state.governance.votes_may_open = feed.may_open;
+                            state.governance.votes_words = std::sync::Arc::new(feed.words);
                             state.governance.votes_error.clear();
                         }
                         Err(e) => state.governance.votes_error = tf("votes.load_failed", &[("error", &e)]),
@@ -421,11 +446,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 state.governance.vote_rx = None;
                 // Skills rung 1: a vote cast is civics practice (taught on the next tick).
                 humanity_systems::skills::queue_practice("cast_vote");
-                state.governance.my_votes.insert(pid, choice);
+                let asked = state.governance.votes_proposals.iter_mut().find(|p| p.id == pid).and_then(|p| p.open.as_mut());
+                let open = asked.is_some();
+                if let Some(o) = asked {
+                    o.standing.yours = choice;
+                } else {
+                    state.governance.my_votes.insert(pid, choice);
+                }
                 // Honest wording: the server keeps the FIRST vote per voter
                 // (INSERT OR IGNORE) but still 200s a duplicate submission, so
                 // a re-vote from an earlier session cannot be detected here.
-                state.governance.vote_status = t("votes.vote_submitted").to_string();
+                state.governance.vote_status = t(if open { "open_votes.voted_ok" } else { "votes.vote_submitted" }).to_string();
                 // Refetch so the tally reflects the new vote. votes_refresh
                 // is cleared only when a fetch SPAWNS, so this survives a fetch
                 // that is already in flight (no clobbered invalidation).
@@ -444,13 +475,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     if let Some(rx) = &state.governance.votes_propose_rx {
         match rx.try_recv() {
-            Ok(Ok(())) => {
+            Ok(Ok(said)) => {
                 state.governance.votes_propose_rx = None;
                 humanity_systems::skills::queue_practice("submit_proposal");
-                state.governance.vote_status = t("votes.proposal_submitted").to_string();
-                state.governance.votes_new_title.clear();
-                state.governance.votes_new_body.clear();
-                state.governance.votes_show_propose = false;
+                state.governance.vote_status = t(said).to_string();
+                if said == FORM_SENT {
+                    state.governance.votes_new_title.clear();
+                    state.governance.votes_new_body.clear();
+                    state.governance.votes_show_propose = false;
+                }
                 state.governance.votes_refresh = true;
             }
             Ok(Err(e)) => {
@@ -474,8 +507,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if state.servers.server_connected && !base.is_empty() && fetch_wanted && !fetching_this_server {
         let (tx, rx) = std::sync::mpsc::channel();
         let url = base.clone();
+        let key = state.profile.profile_public_key.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(fetch_proposals_blocking(&url));
+            let _ = tx.send(fetch_proposals_blocking(&url, &key));
         });
         state.governance.votes_rx = Some((base.clone(), rx));
         state.governance.votes_refresh = false;
@@ -490,6 +524,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let can_sign = state.identity.identity_keys.is_some();
     let now = now_ms();
     let mut vote_click: Option<(String, String)> = None;
+    let mut ask: Option<Ask> = None;
+    let said = state.governance.votes_words.clone();
+    let may = May {
+        vote: can_sign && state.governance.vote_rx.is_none() && state.governance.votes_propose_rx.is_none(),
+        open: state.governance.votes_may_open && can_sign && state.servers.server_connected,
+    };
 
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
@@ -644,7 +684,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     std::thread::spawn(move || {
                                         let res = build_proposal(&keys, &ptype, &scope, &title, &body, days)
                                             .and_then(|obj| post_signed_object(&url, &obj));
-                                        let _ = tx.send(res);
+                                        let _ = tx.send(res.map(|()| FORM_SENT));
                                     });
                                     state.governance.votes_propose_rx = Some(rx);
                                     state.governance.vote_status.clear();
@@ -655,6 +695,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
 
                 ui.add_space(theme.spacing_md);
+                ask = votes_open::ready(ui, theme, &said, &state.governance.votes_proposals, may);
 
                 // ── Proposal feed ──
                 // Nothing to vote on, whichever server's: what the page is good for, and the first thing to do.
@@ -687,20 +728,25 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Scope tab: 0 = all, 1 = local, 2 = civilization.
                     if state.governance.votes_scope_tab == 1 && p.scope != "local" { continue; }
                     if state.governance.votes_scope_tab == 2 && p.scope != "civilization" { continue; }
-                    let (is_open, window_label) = fmt_window(p.opens_at, p.closes_at, now);
-                    // Filter tab: 0 = open only, 1 = all.
-                    if state.governance.votes_filter_tab == 0 && !is_open { continue; }
+                    let (is_open, window_label) = match &p.open {
+                        Some(o) => votes_open::window(p, o, now),
+                        None => fmt_window(p.opens_at, p.closes_at, now),
+                    };
+                    // Filter tab: 0 = open only (and what waits for one of those, to look at), 1 = all.
+                    if state.governance.votes_filter_tab == 0 && !is_open && p.open.is_none() { continue; }
                     shown += 1;
 
                     let my_vote = state.governance.my_votes.get(&p.id).cloned();
                     widgets::expandable_row(
                         ui,
                         ("proposal", p.id.as_str()),
-                        false,
+                        p.open.is_some() && is_open,
                         None,
                         |ui| { ui.horizontal_wrapped(|ui| {
                             let (chip, chip_col) = if is_open {
                                 (t("votes.chip_open"), theme.success())
+                            } else if p.open.is_some() {
+                                (t("open_votes.chip_waits"), theme.warning())
                             } else {
                                 (t("votes.chip_closed"), theme.text_muted())
                             };
@@ -708,7 +754,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             widgets::row_gap(ui, theme.spacing_sm);
                             ui.label(RichText::new(scope_label(&p.scope)).color(theme.text_muted()).size(theme.font_size_small));
                             widgets::row_gap(ui, theme.spacing_sm);
-                            ui.label(RichText::new(&p.title).strong().color(theme.text_primary()));
+                            ui.label(RichText::new(said.said(&p.title)).strong().color(theme.text_primary()));
                             widgets::row_gap(ui, theme.spacing_sm);
                             let mut meta = window_label.clone();
                             if let Some(tally) = &p.tally {
@@ -728,6 +774,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.label(RichText::new(meta).color(theme.text_muted()).size(theme.font_size_small));
                         }); },
                         |ui| {
+                            if let Some(o) = &p.open {
+                                if let Some(pressed) = votes_open::question(ui, theme, p, o, &proposals, &said, may, now) {
+                                    ask = Some(pressed);
+                                }
+                                if is_open && !can_sign {
+                                    ui.label(RichText::new(t("votes.unlock_to_vote")).color(theme.warning()).size(theme.font_size_small));
+                                }
+                                return;
+                            }
                             ui.add_space(theme.spacing_xs);
                             if !p.body.is_empty() {
                                 ui.label(RichText::new(&p.body).color(theme.text_secondary()));
@@ -847,6 +902,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             });
         }));
 
+    match ask {
+        Some(Ask::Vote(id, choice)) => vote_click = Some((id, choice)),
+        Some(Ask::Open(id)) => open_ready(state, &base, &id),
+        None => {}
+    }
+
     // Spawn the vote submission decided during rendering (kept outside the
     // closures so the borrow of the cloned proposal list has ended). Gated on
     // server_connected: a vote must only ever go to the server whose proposal
@@ -869,6 +930,35 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             state.governance.vote_status = t("votes.submitting_vote").to_string();
         }
     }
+}
+
+/// Sign the ready-made vote `id` and those that wait for it, and send them, one after another.
+fn open_ready(state: &mut GuiState, base: &str, id: &str) {
+    let Some(keys) = state.identity.identity_keys.clone() else { return };
+    let votes: Vec<_> = votes_open::to_send(&state.governance.votes_words, id, &state.governance.votes_proposals).into_iter().cloned().collect();
+    let known = votes_open::known(&state.governance.votes_proposals);
+    let (tx, rx) = std::sync::mpsc::channel();
+    let url = base.to_string();
+    std::thread::spawn(move || {
+        let res = votes_open::open_all(&votes, known, |q| {
+            let obj = build_question(&keys, q)?;
+            post_signed_object(&url, &obj)?;
+            obj.object_id().map(|h| h.to_hex()).map_err(|e| e.to_string())
+        });
+        let _ = tx.send(res.map(|()| "open_votes.opened_ok"));
+    });
+    state.governance.votes_propose_rx = Some(rx);
+    state.governance.vote_status = t("open_votes.opening").to_string();
+}
+
+/// Build and sign an open question.
+pub(super) fn build_question(keys: &crate::net::keys::IdentityKeys, q: &humanity_protocol::open_votes::Question) -> Result<humanity_protocol::object::Object, String> {
+    let now = now_ms() as u64;
+    let builder = humanity_protocol::object::ObjectBuilder::new("proposal_v1")
+        .created_at(now)
+        .payload_cbor(&q.payload(now))
+        .map_err(|e| format!("encode question: {e:?}"))?;
+    keys.sign_object(crate::net::keys::Signing::Vote, builder).map_err(|e| format!("sign question: {e:?}"))
 }
 
 #[cfg(test)]
@@ -918,15 +1008,13 @@ mod tests {
     #[test]
     fn payload_texts_round_trips_title_and_body() {
         use humanity_protocol::encoding::{cbor_map, cbor_text, to_canonical_bytes};
-        use base64::Engine as _;
         let payload = cbor_map(vec![
             ("title", cbor_text("Test title")),
             ("body", cbor_text("Test body")),
             ("scope", cbor_text("local")),
         ]);
         let bytes = to_canonical_bytes(&payload).expect("encodes");
-        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-        let (title, body) = payload_texts(&b64).expect("decodes");
+        let (title, body) = payload_texts(&bytes).expect("decodes");
         assert_eq!(title, "Test title");
         assert_eq!(body, "Test body");
     }
@@ -1028,7 +1116,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
         let _state = crate::relay::serve_relay(crate::relay::storage::Storage::open_temp("votes_kinds"), listener).await;
-        let feed = tokio::task::spawn_blocking(move || fetch_proposals_blocking(&base)).await.unwrap().expect("the feed loads");
+        let feed = tokio::task::spawn_blocking(move || fetch_proposals_blocking(&base, "")).await.unwrap().expect("the feed loads");
         let shipped = crate::relay::api_v2_governance::ProposalTypeRegistry::from_ron(
             &std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/governance/proposal_types.ron")).unwrap(),
         )

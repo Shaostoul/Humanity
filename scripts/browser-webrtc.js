@@ -61,6 +61,7 @@ const PROFILE_PREFIX = 'hum_browser_webrtc_';
 const BROWSER_FLAGS = [
   // A page's process keeps the priority it was started with: Chromium else raises the one in front to normal.
   '--disable-renderer-priority-management',
+  '--enable-smooth-scrolling', // off on a Windows that asks for less motion, on at GitHub: every computer tests the same
   '--headless=new',
   '--remote-debugging-pipe',
   '--no-first-run',

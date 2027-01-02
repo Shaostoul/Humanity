@@ -613,6 +613,35 @@ fn a_phone_with_the_corners_opens_the_menu_on_the_four_realms() {
     assert!(drawn(&ctx, Id::unique(("menu_realm_button", "life"))).is_none(), "and no realm buttons");
 }
 
+/// WITH LARGE LETTERS THE FOUR REALMS STAND ONE BELOW THE OTHER (2027-01-01; the website cut them to "G..." and "S...", here
+/// the words ran out of their buttons): on a phone at twice the size each word is inside its own button, and on one at the
+/// plain size they stay two by two.
+///
+/// Seen red 2027-01-01 with two buttons beside each other at every size: System ran out of its button.
+#[test]
+fn the_realms_names_fit_their_buttons_at_twice_the_size() {
+    use crate::gui::navigation::Corner;
+    let menu = crate::gui::navigation::menu();
+    for (size, abreast) in [(PHONE, true), (PHONE / 2.0, false)] {
+        let (ctx, mut theme, _p) = app(true);
+        let mut state = on(GuiPage::Notes);
+        state.shell.nav.top_bar = Some(prefs::TopBar::Corners);
+        frame(&ctx, &mut theme, &mut state, size, Vec::new());
+        open(&ctx, &mut state, false);
+        let mut out = frame(&ctx, &mut theme, &mut state, size, Vec::new());
+        for _ in 0..2 {
+            out = frame(&ctx, &mut theme, &mut state, size, Vec::new());
+        }
+        let said = texts(&out);
+        let buttons = [Corner::TopLeft, Corner::TopRight, Corner::BottomLeft, Corner::BottomRight].map(|c| realm_button(&ctx, &menu, c));
+        for (id, button) in &buttons {
+            let name = t_dyn(&menu.realms[menu.realm_index(id).expect("the realm")].label);
+            assert!(said.iter().any(|(w, at)| w == name && button.expand(0.5).contains_rect(*at)), "{name} is inside its button {button:?} at {size:?}");
+        }
+        assert_eq!(buttons[0].1.top() == buttons[1].1.top(), abreast, "two by two at {size:?}");
+    }
+}
+
 /// ON A PHONE THE CORNERS CHOSEN COLOUR EVERY PAGE BY ITS REALM (13.21): on Notes one tint in Life's
 /// colour from the bar's foot to the screen's other three edges (none on the bar itself), at the
 /// theme's strength at the left edge and just under the bar, nothing in the middle; the line under the bar in Life's

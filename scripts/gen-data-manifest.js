@@ -7,7 +7,7 @@
  *   - relative path
  *   - byte size
  *   - SHA-256 hash (hex)
- *   - `world: true` when only the 3D world reads it (scripts/lib/release-files.js PHONE_LEFT_OUT):
+ *   - `world: true` when only the 3D world reads it (scripts/lib/release-files.js WORLD):
  *     the phone app, which has no 3D world yet, skips it
  *   - `compiled_in: true` when the program carries it too (crates/humanity-core/src/embedded_data.rs
  *     EMBEDDED_KEYS): the program's data folder refresh writes it, keeping a person's edits
@@ -89,12 +89,11 @@ function compiledIn(root) {
 }
 
 const compiled = compiledIn(ROOT);
-const world = (rel) => release.PHONE_LEFT_OUT.some(r => r.test(rel));
 
 const entries = release.releaseFiles(ROOT).map(rel => {
   const full = path.join(ROOT, rel);
   const entry = { path: rel, size: fs.statSync(full).size, sha256: hashFile(full) };
-  if (world(rel)) entry.world = true;
+  if (release.isWorld(rel)) entry.world = true;
   if (compiled.has(rel)) entry.compiled_in = true;
   // Fetched only when a person asks (release-files.js OPTIONAL, 2026-12-09: the map packs): an update
   // keeps a held one up to date and never fetches one the device does not hold.

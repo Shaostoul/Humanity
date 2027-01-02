@@ -25,6 +25,13 @@ pub mod shots;
 pub mod targets;
 /// A round at the range: pick a gun, a lane, a distance; shots, hits and the time (combat-on-two-rings.md R3).
 pub mod range;
+/// Many attackers: how many one server step can bear (combat-on-two-rings.md B1). Test-only.
+#[cfg(test)]
+pub mod many;
+/// A place held or lost: who holds a street and a town (combat-on-two-rings.md B2).
+pub mod hold;
+/// Ways in: every street of the back ring has several, and the other side closes and opens them (combat-on-two-rings.md B3).
+pub mod ways_in;
 
 use rand::RngExt;
 

@@ -35,6 +35,9 @@ pub struct ServersArea {
     /// it never goes with a parked connection and never holds a connection's reconnect after a
     /// drop (BUG-160's follow-up). See gui/connections.rs, `dial_address`.
     pub server_field_draft: bool,
+    /// The first run's server as it was when its server step was opened, which that step's Back returns to
+    /// (gui/pages/title.rs `leave_server_step`). Empty: the official one.
+    pub server_before_step: String,
     /// Whether currently connected to a server.
     pub server_connected: bool,
     /// Onboarding step 1's "Connect" button (v0.643) used to just set
@@ -97,6 +100,10 @@ pub struct ServersArea {
     /// The speed an admin has picked in "Shared world clock" and not yet
     /// applied (pages/world_clock_admin.rs); None follows the server's.
     pub game_admin_clock_draft: Option<f32>,
+    /// The shared world's date as the server last said it ("2026-12-24"; `game_time_sync`), and the
+    /// one an admin is writing in Server Settings > Shared world clock.
+    pub shared_world_date: Option<String>,
+    pub game_admin_date_draft: String,
     /// reuse: site: fetched server metadata (GET /api/server-info) by server id, for the launcher's
     /// server pane (v0.478); asked again when 10 s old with the switch off (`server_info_kept`).
     pub server_info_cache: std::collections::HashMap<String, ServerInfo>,
@@ -168,6 +175,7 @@ impl Default for ServersArea {
         Self {
             server_url: OFFICIAL_SERVER.to_string(),
             server_field_draft: false,
+            server_before_step: String::new(),
             server_connected: false,
             server_check_rx: None,
             server_check_error: String::new(),
@@ -186,6 +194,8 @@ impl Default for ServersArea {
             game_bans_requested: false,
             game_admin_plot_key: String::new(),
             game_admin_clock_draft: None,
+            shared_world_date: None,
+            game_admin_date_draft: String::new(),
             server_info_cache: std::collections::HashMap::new(),
             server_info_loader: None,
             server_settings_draft: None,

@@ -207,6 +207,37 @@ pub struct ProposalTypeDef {
 pub struct ProposalTypeRegistry {
     pub version: u32,
     pub types: Vec<ProposalTypeDef>,
+    /// When an open question's leading answer is decided (docs/design/votes-with-choices.md).
+    #[serde(default)]
+    pub open_question: OpenQuestionRule,
+}
+
+/// Who asks, for what the answer says about them: their public key, in hex. Empty for nobody.
+#[derive(Debug, Default, Deserialize)]
+pub struct Asker {
+    #[serde(default)]
+    pub key: String,
+}
+
+/// The two numbers of an open question's rule.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
+pub struct OpenQuestionRule {
+    /// For how many days an answer must have led.
+    pub lead_days: u32,
+    /// How many people must have voted.
+    pub min_voters: u32,
+}
+
+impl Default for OpenQuestionRule {
+    fn default() -> Self {
+        Self { lead_days: 30, min_voters: 10 }
+    }
+}
+
+impl OpenQuestionRule {
+    pub fn rule(&self) -> humanity_protocol::open_votes::Rule {
+        humanity_protocol::open_votes::Rule { lead_ms: i64::from(self.lead_days) * 86_400_000, min_voters: u64::from(self.min_voters) }
+    }
 }
 
 impl ProposalTypeRegistry {
@@ -257,9 +288,15 @@ pub fn tally_verdict(
 /// in their code while the file has nine, so a kind a server owner added or edited in the file
 /// (CLAUDE.md's Moddable-with-a-text-editor rule) showed in neither. 503 when neither the file
 /// nor the copy built into the exe reads.
-pub async fn list_proposal_types() -> impl IntoResponse {
+///
+/// `may_open`: whether the person who asks may open a question without a last day, so that both apps show
+/// them the votes that are ready to be opened (data/governance/first_votes.json).
+pub async fn list_proposal_types(State(state): State<Arc<RelayState>>, Query(asker): Query<Asker>) -> impl IntoResponse {
     match ProposalTypeRegistry::load() {
-        Some(reg) => (StatusCode::OK, Json(serde_json::json!({"version": reg.version, "types": reg.types}))).into_response(),
+        Some(reg) => {
+            let may_open = state.db.may_open_questions(&asker.key);
+            (StatusCode::OK, Json(serde_json::json!({"version": reg.version, "types": reg.types, "may_open": may_open}))).into_response()
+        }
         None => (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({"error": "this server's proposal kinds could not be read"})),
@@ -268,11 +305,20 @@ pub async fn list_proposal_types() -> impl IntoResponse {
     }
 }
 
-/// `GET /api/v2/proposals/{id}/tally`
+/// `GET /api/v2/proposals/{id}/tally`. An open question answers with its own shape
+/// (storage/open_votes.rs `OpenTally`) and the two numbers of its rule.
 pub async fn tally_proposal(
     State(state): State<Arc<RelayState>>,
     Path(id): Path<String>,
+    Query(asker): Query<Asker>,
 ) -> impl IntoResponse {
+    if let Ok(Some(open)) = state.db.open_tally(&id, &asker.key) {
+        let rule = ProposalTypeRegistry::load().map(|r| r.open_question).unwrap_or_default();
+        let mut out = serde_json::to_value(&open).unwrap_or_default();
+        out["lead_days"] = serde_json::json!(rule.lead_days);
+        out["min_voters"] = serde_json::json!(rule.min_voters);
+        return (StatusCode::OK, Json(out)).into_response();
+    }
     match state.db.tally_proposal(&id) {
         Ok(t) => {
             let mut out = serde_json::to_value(&t).unwrap_or_default();
@@ -435,7 +481,7 @@ mod proposal_rules_tests {
         st.db.put_signed_object(&proposal, None).unwrap();
         let id = proposal.object_id().unwrap().to_hex();
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let resp = rt.block_on(tally_proposal(State(st.clone()), Path(id))).into_response();
+        let resp = rt.block_on(tally_proposal(State(st.clone()), Path(id), Query(Asker::default()))).into_response();
         assert_eq!(resp.status(), StatusCode::OK);
         let body: serde_json::Value = serde_json::from_slice(&rt.block_on(axum::body::to_bytes(resp.into_body(), usize::MAX)).unwrap()).unwrap();
         assert_eq!(body["electorate"], 10, "every member counts, none of them listed");

@@ -78,9 +78,6 @@
       "air",
       "yard",
       "ways",
-      "captain",
-      "crew",
-      "hangars",
       "market"
     ],
     "icons": {
@@ -90,9 +87,6 @@
       "air": "🍃",
       "yard": "🏗",
       "ways": "🧭",
-      "captain": "⭐",
-      "crew": "👥",
-      "hangars": "🛬",
       "market": "🛒"
     },
     "wide": [
@@ -115,10 +109,7 @@
         "power",
         "air",
         "yard",
-        "ways",
-        "captain",
-        "crew",
-        "hangars"
+        "ways"
       ],
       "planet": null,
       "market": null,

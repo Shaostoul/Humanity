@@ -107,7 +107,7 @@ fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
     }
     let table = pack_table(&lookups, &[], &views, None, Default::default(), ATLAS, 1.75, 16);
     let words: Vec<[f32; 4]> = places.iter().flat_map(|&(room, p, n)| [p.extend(room as f32).to_array(), n.extend(n.dot((lamp - p).normalize())).to_array()]).collect();
-    let text = SHADER.replace('\r', "");
+    let text = [SHADER, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))].concat().replace('\r', "");
     let part = |start: &str| {
         let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
         text[i..i + text[i..].find("\n}\n").expect("it ends") + 3].to_owned()
@@ -123,7 +123,7 @@ fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
                  let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a));\n\
                  sum = sum + local_light_visibility(u32(p.w), p.xyz, n.xyz, n.w);\n    }}\n    g_soft_turn = vec2<f32>(0.0);\n\
              answers[id.x] = vec2<f32>(sum / 16.0, local_light_visibility(u32(p.w), p.xyz, n.xyz, n.w));\n}}\n",
-        part("fn shadow_atlas_view"),
+        part("fn shadow_layer") + &part("fn shadow_atlas_view"),
         part("fn shadow_soft("),
         part("fn shadow_cube_face"),
         part("fn kept_light_visibility"),

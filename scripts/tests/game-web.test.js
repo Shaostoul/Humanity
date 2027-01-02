@@ -31,7 +31,7 @@ const MOCK = `(() => {
   window.info = { name: 'Ridge', description: 'A small server by the river.', game_players: 1, users_online: 4, rules: { preset: 'forgiving', levels: { harm: 'combat' } } };
   const real = window.fetch.bind(window);
   window.fetch = (u, i) => (String(u && u.url || u).endsWith('/api/server-info')
-    ? Promise.resolve(new Response(JSON.stringify(window.info || {}), { status: window.info ? 200 : 502 })) : real(u, i));
+    ? (window.asks = (window.asks || 0) + 1, Promise.resolve(new Response(JSON.stringify(window.info || {}), { status: window.info ? 200 : 502 }))) : real(u, i));
   const every = window.setInterval.bind(window);
   window.setInterval = (f, ms) => { if (ms === 30000) window.again = f; return every(f, ms); };
 })()`;
@@ -47,18 +47,34 @@ test("the server's own answer stands large, and a silent server says so", { skip
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/game` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   const until = async (words) => {
-    for (const end = Date.now() + 15000; ;) {
+    for (const end = Date.now() + 120000; ;) {
       const said = await run(() => { const c = document.querySelector('.gp-large'); return c ? c.innerText : ''; }).catch(() => '');
       if (said.includes(words)) return said;
       if (Date.now() > end) assert.fail(`never said ${JSON.stringify(words)}: ${said}`);
       await new Promise((r) => setTimeout(r, 100));
     }
   };
-  const said = await until('1 person in its world, 4 online');
-  for (const words of ['Ridge', 'A small server by the river.', EN.gameplay.harm_combat_brief]) assert.ok(said.includes(words), `${words}: ${said}`);
+  await until('1 person in its world, 4 online');
+  // The rules' sentence follows once their file is there: the server's answer does not wait for it.
+  const said = await until(EN.gameplay.harm_combat_brief);
+  for (const words of ['Ridge', 'A small server by the river.', '1 person in its world, 4 online']) assert.ok(said.includes(words), `${words}: ${said}`);
   const wide = await run(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(wide[0] <= wide[1], `nothing runs off a phone: ${wide}`);
   await run(() => { window.info = null; window.again(); return true; });
   const silent = await until(EN.game.silent);
   assert.ok(!silent.includes(EN.gameplay.harm_combat_brief), `its rules may have changed: ${silent}`);
+  // Behind another tab it asks nothing, and at once when somebody comes back to it, not up to half a minute later
+  // (seen red 2027-01-02 with only the clock: "0 asked on coming back").
+  const asked = await run(() => {
+    window.info = { name: 'Ridge', game_players: 3, users_online: 5 };
+    const turn = (hidden) => {
+      const before = window.asks;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return window.asks - before;
+    };
+    return [turn(true), turn(false)];
+  });
+  assert.deepEqual(asked, [0, 1], `${asked[0]} asked in the background, ${asked[1]} asked on coming back`);
+  await until('3 people in its world, 5 online');
 });

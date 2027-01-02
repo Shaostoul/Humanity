@@ -129,8 +129,9 @@ plus `pq_signature`, a Dilithium3 signature over `content\ntimestamp`
 **Receiving** (the receive task, relay.rs:3906). For every frame:
 
 1. A kicked key's loop stops.
-2. The key's message allowance for its tier (flood.rs `take_message`): over it, the frame is
-   dropped and the person told once.
+2. The key's message allowance for its tier (flood.rs `take_message`): over it, the frame
+   waits for its turn and nothing after it is read before; whoever goes on too fast for ten seconds has
+   frames dropped and is told once.
 3. **The feature guard** (relay.rs:3940): the frame's `type` is looked up in
    `features::ws_message_feature`; a type whose feature the owner switched off is refused with a
    private notice (section 3.2).
@@ -268,7 +269,7 @@ of Rust must also pass `cargo check --features relay --no-default-features`
 
 | File | Format | Read | What it holds |
 |---|---|---|---|
-| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `memory_a_person_mb` and `memory_kept_free_mb` (how many can be connected: flood-defense.md section 24), `waiting_messages`, `waiting_mb` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
+| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `chat_mbit`, `memory_for_pieces_percent`, `memory_a_person_mb` and `memory_kept_free_mb` (how many can be connected: flood-defense.md section 24), `waiting_messages`, `waiting_mb` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
 | `data/admin/actions.json` | JSON | compiled in (`include_str!`) | the admin action registry (section 4.2) |
 | `data/admin/ops_registry.json` | JSON | read by the apps | the Admin map: every owner task, in the app or not |
 | `data/server/default_channels.json` | JSON | compiled in | the channels every server makes (#global, #local, #announcements, #feedback) |

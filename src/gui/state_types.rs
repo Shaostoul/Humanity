@@ -97,15 +97,15 @@ pub struct GuiGameTime {
     /// The GLOBAL game clock: lon-0 mean solar time by construction
     /// (dev_travel::planet_spin_from_time ties the planet's spin to it).
     pub hour: f32,
-    pub day_count: u32,
+    /// The world's date where the player is, a day number (`time::GameTime::date_at`).
+    pub day: i64,
+    /// The season there, the engine's own name for it.
     pub season: String,
     pub is_daytime: bool,
     /// LOCAL mean solar time where you stand (global hour + lon/15): the home's aboard the
-    /// ship and adrift outside it, None while no home hangs anywhere. This is what
-    /// the HUD clock shows: before it existed the HUD printed the global
-    /// hour as if it were local, which at Silverdale (lon -122.7) put
-    /// "20:04" beside a noon sun - the clock ran exactly lon/15 = 8.2 h
-    /// ahead of the sky (the sun-clock incident, 2026-08-18).
+    /// ship and adrift outside it, None while no home hangs anywhere. The HUD clock shows it;
+    /// with the global hour in its place Silverdale read "20:04" beside a noon sun (the
+    /// sun-clock incident, 2026-08-18).
     pub local_hour: Option<f32>,
     /// Hours in this clock's day (Settings, 24 by default).
     pub hours_per_day: u32,
@@ -513,37 +513,6 @@ pub struct GuiNote {
     pub content: String,
     /// Unix timestamp of last modification.
     pub modified: u64,
-}
-
-/// Wallet network selector.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WalletNetwork {
-    Mainnet,
-    Devnet,
-    Testnet,
-}
-
-#[cfg(feature = "native")]
-impl WalletNetwork {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Mainnet => humanity_core::i18n::t("wallet.network_mainnet"),
-            Self::Devnet => humanity_core::i18n::t("wallet.network_devnet"),
-            Self::Testnet => humanity_core::i18n::t("wallet.network_testnet"),
-        }
-    }
-}
-
-/// A wallet transaction entry.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone)]
-pub struct WalletTransaction {
-    pub signature: String,
-    pub direction: String,
-    pub amount: f64,
-    pub counterparty: String,
-    pub timestamp: String,
 }
 
 /// A crafting recipe for GUI display.
@@ -1155,6 +1124,8 @@ pub struct RelayAdminStats {
     pub disk_used_pct: Option<u32>,
     pub disk_total_bytes: Option<u64>,
     pub disk_avail_bytes: Option<u64>,
+    /// How much of its memory is taken.
+    pub memory_used_pct: Option<u32>,
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,
@@ -1737,29 +1708,26 @@ impl NavDisplayMode {
 #[cfg(feature = "native")]
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub enum HintDisplay {
-    /// Descriptions always visible, tightened to the control above them, with a
-    /// larger gap below so each control + description reads as one unit. Default.
+    /// One line a setting, its words behind a small ? at its end (widgets/setting_more.rs). What the app
+    /// comes with since 2027-01-01; until then `Always` was, and Settings was a wall of text.
     #[default]
-    Full,
-    /// Descriptions not shown inline; a small muted "(?)" marker sits under the
-    /// control and reveals the full text as a tooltip on hover.
-    Hover,
-    /// Descriptions hidden entirely; only the between-unit gap remains, so the
-    /// controls keep the same airy rhythm without any help text.
+    Asked,
+    /// Every setting's words under it.
+    Always,
+    /// No words and no ?.
     Off,
 }
 
 #[cfg(feature = "native")]
 impl HintDisplay {
     /// The three modes, in picker order.
-    pub const ALL: [HintDisplay; 3] = [HintDisplay::Full, HintDisplay::Hover, HintDisplay::Off];
-    /// Short label for the Settings picker button.
-    pub fn label(self) -> &'static str {
-        match self {
-            HintDisplay::Full => "Full",
-            HintDisplay::Hover => "Hover",
-            HintDisplay::Off => "Off",
-        }
+    pub const ALL: [HintDisplay; 3] = [HintDisplay::Asked, HintDisplay::Always, HintDisplay::Off];
+
+    /// The saved choice; the one the app comes with where the file has a word for none of them ("Full" and
+    /// "Hover" until 2027-01-01), so one old word never costs somebody the rest of their settings.
+    pub fn read_kept<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let kept = <serde_json::Value as serde::Deserialize>::deserialize(d)?;
+        Ok(serde_json::from_value(kept).unwrap_or_default())
     }
 }
 

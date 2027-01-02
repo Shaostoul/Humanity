@@ -274,19 +274,27 @@ fn a_rolled_back_version_and_kept_edits_are_said() {
     assert!(!closed.contains("kept-edits"), "Close did not hide it: {closed}");
 }
 
-/// THE LINE ASKS ABOUT THE FILES LEFT OUT WITH THEIR SIZE, BESIDE WHATEVER ELSE IT SAYS (the operator,
-/// 2026-11-29): told what an update left out, the line says its size with Download and Not now; after Not
-/// now it says nothing of it.
-///
-/// Seen red 2026-11-29 with the row not drawn: "the line does not ask about the files left out".
+/// THE GAME'S WORLD ON ITS WAY HAS ITS OWN QUIET ROW (2027-01-01, world_files.rs): how much is left, with
+/// Pause; once paused, Go on in its place; on a full disk, how much is missing; Close hides it for this run,
+/// and once the last file is here it says so, also to somebody who had closed it.
 #[test]
-fn the_line_asks_about_the_files_left_out_with_their_size() {
-    let left = |s: &mut GuiState| s.updates.updater.left_out = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 4120, bytes: 557 * 1024 * 1024 });
-    let words = drawn(left);
-    assert!(words.contains("557") && words.contains(humanity_core::i18n::t("app_update.download")), "the line does not ask about the files left out: {words}");
+fn the_games_world_on_its_way_has_its_own_row() {
+    use crate::updater::world_files::Choice;
+    let word = humanity_core::i18n::t;
+    let coming = |s: &mut GuiState| s.updates.updater.world.note = Some(crate::updater::desktop::LeftOut { version: "0.1600.9".into(), files: 936, bytes: 607 * 1024 * 1024 });
+    let words = drawn(coming);
+    assert!(words.contains("607") && words.contains(word("world_files.pause")) && words.contains(word("common.close")), "the line does not say how much is left, with Pause: {words}");
     let words = drawn(|s| {
-        left(s);
-        s.updates.updater.not_now_left_out();
+        coming(s);
+        s.updates.updater.world.pause();
     });
-    assert!(!words.contains("557"), "the line still asks after Not now: {words}");
+    assert!(words.contains("607") && words.contains(word("world_files.go_on")) && !words.contains(word("world_files.pause")), "paused, and no Go on: {words}");
+    let words = drawn(|s| {
+        coming(s);
+        s.updates.updater.world.closed = true;
+    });
+    assert!(!words.contains("607"), "closed, and still there: {words}");
+    let words = drawn(|s| s.updates.updater.world.just_came = true);
+    assert!(words.contains(word("world_files.here")) && !words.contains(word("world_files.pause")), "it does not say the world is here: {words}");
+    assert!(!drawn(|s| s.updates.updater.world.choice = Choice::Paused).contains(word("world_files.go_on")), "a row although nothing is missing");
 }

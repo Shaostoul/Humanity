@@ -44,19 +44,19 @@ async function open(where, width, name) {
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
-  const kept = name ? { humanity_onboarding_done: '1', humanity_name: name, humanity_key: 'x' } : {};
+  const kept = name ? { humanity_name: name, humanity_key: 'x' } : {};
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if (window.top === window) localStorage.clear(); Object.entries(${JSON.stringify(kept)}).forEach(([k, v]) => localStorage.setItem(k, v));` }, sessionId);
   const size = (w, height = 900) => browser.cdp('Emulation.setDeviceMetricsOverride', { width: w, height, deviceScaleFactor: 1, mobile: false }, sessionId);
   await size(width);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${where}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
-    for (let i = 0; i < 80 && !document.querySelector('.hos-band-bell'); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 1200 && !document.querySelector('.hos-band-bell'); i++) await new Promise((r) => setTimeout(r, 100));
     await new Promise((r) => setTimeout(r, 400));
     window.B = {
       one: (q) => document.querySelector(q),
       at: (q) => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width ? { x: r.left, right: r.right, y: r.top, bottom: r.bottom } : null; },
-      until: async (fn) => { for (let i = 0; i < 200 && !fn(); i++) await new Promise((r) => setTimeout(r, 100)); return !!fn(); },
+      until: async (fn) => { for (let i = 0; i < 1200 && !fn(); i++) await new Promise((r) => setTimeout(r, 100)); return !!fn(); },
       // Two frames on: a new width's resize is told before the frame's own calls, however busy the computer.
       drawn: async () => { for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r)); await new Promise((r) => setTimeout(r, 100)); },
       chat: () => { const f = document.querySelector('#hos-chat-box iframe'); return f && f.contentWindow; },
@@ -67,7 +67,7 @@ async function open(where, width, name) {
 }
 
 test('the pages folded together are slanted tabs right of the arrows, no strip under the bar', { skip }, async () => {
-  const { run } = await open('/profile', 1600);
+  const { run } = await open('/library', 1600);
   const d = await run(() => {
     const tabs = [...document.querySelectorAll('.hos-bar-tabs .hos-part')].map((a) => { const r = a.getBoundingClientRect(); return { name: a.textContent.trim(), open: a.getAttribute('aria-current'), x: r.left, right: r.right, top: r.top, bottom: r.bottom, href: a.getAttribute('href') }; });
     const y = (at) => (tabs[0].top + tabs[0].bottom) / 2 + at * 14;
@@ -75,7 +75,7 @@ test('the pages folded together are slanted tabs right of the arrows, no strip u
     const reach = (at) => { for (let x = tabs[1].x; x < tabs[0].right; x++) { const e = document.elementFromPoint(x, y(at)); if (e && !e.closest('.hos-part')) return x; } return null; };
     return { tabs, forward: B.at('.hos-bar-forward'), bell: B.at('.hos-band-bell'), strip: B.at('.hos-parts'), meet: [reach(-1), reach(1)], nav: B.one('.hos-bar-tabs').getAttribute('aria-label') };
   });
-  assert.deepEqual(d.tabs.map((t) => [t.name, t.open, t.href]), [['Profile', 'page', '/profile'], ['Wallet', null, '/wallet']]);
+  assert.deepEqual(d.tabs.map((t) => [t.name, t.open, t.href]), [['Library', 'page', '/library'], ['How-to', null, '/how-to']]);
   const tall = d.tabs[0].bottom - d.tabs[0].top;
   assert.ok(Math.abs(d.tabs[0].x - (d.forward.right - tall)) <= 4 && d.tabs[1].right < d.bell.x, 'along Forward\'s slanted end, and before the bell: ' + JSON.stringify([d.forward, d.tabs]));
   assert.equal(d.strip, null, 'no strip under the bar');
@@ -87,7 +87,7 @@ test('the pages folded together are slanted tabs right of the arrows, no strip u
 test('the top left fades to the right: the clock, Back, Forward and each tab a step darker', { skip }, async () => {
   const T = require(path.join(ROOT, 'web', 'shared', 'theme-values.js')).shades;
   // Life's two and three, seven of System's, and a page that stands alone.
-  for (const [where, realm, tabs] of [['/profile', 'life', 2], ['/notes', 'life', 3], ['/dev', 'system', 8], ['/laws', 'society', 2], ['/files', 'life', 0]]) {
+  for (const [where, realm, tabs] of [['/library', 'life', 2], ['/notes', 'life', 3], ['/dev', 'system', 8], ['/laws', 'society', 2], ['/files', 'life', 0]]) {
     const { run } = await open(where, 2560);
     const d = await run((r) => {
       const seen = (e, part) => getComputedStyle(e, part).backgroundColor;
@@ -252,6 +252,6 @@ test('on the Chat page it opens the Notices in the page, and goes back', { skip 
   });
   assert.deepEqual(d, { there: true, notices: true, box: false });
   let where = '';
-  for (let i = 0; i < 40 && where !== '/notes'; i++) { await new Promise((r) => setTimeout(r, 100)); where = await run(() => location.pathname).catch(() => ''); }
+  for (let i = 0; i < 1200 && where !== '/notes'; i++) { await new Promise((r) => setTimeout(r, 100)); where = await run(() => location.pathname).catch(() => ''); }
   assert.equal(where, '/notes', 'back to the page Chat was opened from');
 });

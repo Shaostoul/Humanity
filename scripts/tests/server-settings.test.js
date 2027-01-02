@@ -109,5 +109,5 @@ test("a new server gets them: the setup script applies them, and the site's file
   assert.ok(apply > 0 && apply < test_, "applied before nginx checks its files");
   assert.match(read("scripts", "nginx", "humanity-stream.conf"), /^ *listen 443 backlog=4096;\n *listen \[::\]:443 backlog=4096;$/m);
   const inner = [...read("scripts", "nginx", "humanity.conf").matchAll(/^ *listen 127\.0\.0\.1:8443[^;\n]*;/gm)].map((m) => m[0].includes("backlog=4096"));
-  assert.deepStrictEqual(inner, [true, false], "said once for the address: nginx refuses it said twice");
+  assert.deepStrictEqual(inner, [true, false, false], "said once for the address: nginx refuses it said twice");
 });

@@ -40,6 +40,33 @@ fn the_shader_uses_the_formulas_tested_here() {
     }
 }
 
+/// WHERE A FACE'S OWN SHADE ENDS, ON THE CHEST (BUG-933). In the shade of a jaw 6 to 25 cm away skin stays as dark as it is, however much of
+/// its shade is told and however much the picture's, and in the open as light. Before, the share moved the place the picture was asked
+/// about, and the same chest got up to 0.7 of the light and then, a hair further on, none: dark islands with hard edges.
+#[test]
+fn a_chest_below_a_jaw_is_shaded_evenly_where_the_told_shade_ends() {
+    let light = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+    for text in [
+        "let past_face = soft_at + normalize(key_dir) * max(g_through_out, skin_reach());",
+        "lo = mix(untold, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, roughness, f0) * sun_seen, face_part);",
+        "shadowed_color = mix(shadowed_color * open, light_color * g_shadow_tint * past * skin_cone(light_dir), told);",
+    ] {
+        assert!(light.contains(text), "80-fragment-shared.wgsl no longer says {text}: change the test's copy with it");
+    }
+    assert!(SHADER.contains("return SKIN_SELF + (1.0 - g_cone.w) * SKIN_LOWER;"));
+    let reach = |share: f64| 0.36 + (1.0 - share) * 0.14;
+    // What the picture says from `on` metres toward the light, of a jaw `jaw` metres away (none: in the open).
+    let picture = |on: f64, jaw: Option<f64>| if jaw.is_none_or(|d| on > d) { 1.0 } else { 0.0 };
+    let now = |share: f64, cone: f64, jaw| (1.0 - share) * picture(0.0, jaw) + share * picture(reach(share), jaw) * cone;
+    let before = |share: f64, cone: f64, jaw| picture(0.3 * share, jaw) * (1.0 - share + share * cone);
+    let shares = || (0..=100).map(|k| f64::from(k) / 100.0);
+    for jaw in [0.06, 0.10, 0.15, 0.25] {
+        assert!(shares().all(|s| now(s, 0.05, Some(jaw)) <= 0.05), "a jaw {jaw} m away");
+        assert!(shares().map(|s| before(s, 0.05, Some(jaw))).fold(0.0, f64::max) > 0.15, "the fault this keeps out, a jaw {jaw} m away");
+    }
+    assert!(shares().all(|s| now(s, 1.0, None) > 0.999), "in the open");
+}
+
 /// Burley's profile, one over an area, all of it 1.
 fn profile(r: f64, d: f64) -> f64 {
     ((-r / d).exp() + (-r / (3.0 * d)).exp()) / (8.0 * PI * d * r)

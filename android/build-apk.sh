@@ -72,7 +72,7 @@ while IFS= read -r rel; do
   mkdir -p "$WORK/assets/files/$(dirname "$rel")"
   cp "$rel" "$WORK/assets/files/$rel"
 done < "$WORK/assets/files.txt"
-node scripts/lib/release-files.js --phone-summary
+node scripts/lib/release-files.js --first-summary
 # The map packs are not among them (2026-12-09, docs/design/platforms.md S8): 82.6 MB of the 189.1 MB
 # APK at v0.1589.0, fetched instead when the Maps page first needs them (src/map_packs/), each checked
 # against data/maps/packs.json, which the APK does carry (release-files.js OPTIONAL).
