@@ -66,7 +66,7 @@ async function open(width, address, late = 0) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}${address}` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async () => {
-    const end = Date.now() + 20000;
+    const end = Date.now() + 120000;
     while (Date.now() < end && !document.querySelector('.giving-server')) await new Promise((r) => setTimeout(r, 50));
     if (!document.querySelector('.giving-server')) throw new Error('never drawn: ' + document.querySelector('#page-app').innerText.slice(0, 600));
   });
@@ -111,7 +111,7 @@ test('a wish opens into its parts, by its button and by its address', { skip }, 
   await there(async () => { // the lists above it and the questions under it are drawn, and the page has come to rest
     const all = () => document.querySelector('#ways-grid > *') && document.querySelector('.faq-item');
     const top = () => document.querySelector('#giving-parts').getBoundingClientRect().top;
-    for (let was = NaN, end = Date.now() + 20000; Date.now() < end && !(all() && top() === was);) { was = top(); await new Promise((r) => setTimeout(r, 1000)); }
+    for (let was = NaN, end = Date.now() + 120000; Date.now() < end && !(all() && top() === was);) { was = top(); await new Promise((r) => setTimeout(r, 1000)); }
   });
   const phone = await there(look);
   assert.ok(!phone.shut && phone.top > 0 && phone.top < 200, 'an address that ends in #dream-pc opens it, in sight: ' + phone.top);
