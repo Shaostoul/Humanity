@@ -671,3 +671,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 - 2027-01-01, for the Claude Duet and Grok: the Money part shows what came in month by month (docs/design/money-page.md, "Month by month"). New to translate: the twelve
   `books.chart_*` lines in `data/i18n/en.json`; `books_admin.complete_since_hint` says more than it did, since every book asks for that day now. Guides that say only a coin's
   book can say "everything is listed since" can say every book.
+- 2027-01-02, for the Claude Duet: on Windows 10 version 2004 and later the game uses Windows' newer memory manager (docs/design/render-frame.md, "Windows' memory
+  manager"). In a place where the processor sets the pace, a picture takes about 10 to 20 % less time. A guide on the game's speed can say so; nobody has to set anything.

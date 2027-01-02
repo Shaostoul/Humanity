@@ -312,3 +312,30 @@ same places, one game after the other. Every place was read twice in a row; the 
   `cloud_light`). The sky was not the same: the older build showed gray haze there and no cloud at all.
 - **Silverdale's ground was still loading** in all four readings: 6,400 to 11,300 pieces of it were drawn, about 12,000 once it stands
   (the game's log, 25 seconds). Loaded whole it is no faster: 79 ms a picture two minutes later, at 8:36 and under more cloud.
+
+## Windows' memory manager (2027-01-02)
+
+Every picture asks for memory and gives it back many thousand times, mostly inside wgpu. In a fresh game that was a fifth of the main
+thread's time, in one that had loaded its shaders again a third. So both programs ask Windows for its newer memory manager, the "segment
+heap": one line in `crates/windows.manifest`, which `build.rs` and `crates/humanity-first/build.rs` put in. Windows reads it when it starts
+the program, and for a release that is the small one, whose word counts for the game it loads.
+
+Measured 2027-01-02, 05:50 to 06:21, RTX 4070 and i7-8700K, 2560x1387, highest graphics, High clouds, in the background, nothing else running.
+It is the same program both times; the newer manager's line was put into a copy. Ms a whole picture, three readings each:
+
+| | Square, noon, older | Newer | Home 1 to Earth, older | Newer |
+|---|---|---|---|---|
+| Fresh game | 45.0, 44.6, 45.5 | 44.9, 44.7, 44.8 | 39.2, 38.3, 35.7 | 31.6, 31.1, 31.4 |
+| After 36 stops at twelve places | 44.3, 44.7, 44.6 | not measured | 35.0, 35.0, 40.4 | not measured |
+| After the shaders were loaded again | 54.9, 52.0, 52.8 | 44.8, 45.2, 44.2 | 45.3, 44.0, 44.8 | 30.9, 31.3, 31.4 |
+
+- **At the square the card sets the pace** (44 ms), so there a fresh game gains nothing. In home 1 the processor does.
+- **The last row** is eight quick reloads with the older manager (half a second each, nothing compiled) and five whole ones with the newer
+  (42 to 46 s each), so the newer had the harder test. The manager's share of the main thread's time was 32 to 34 % after it with the older one, 11 to 14 %
+  with the newer.
+- **Going about costs nothing** with either: 36 stops, and 79 in another game the same night. What made games slow during development was loading
+  the shaders again. A player never does.
+- **Memory:** 10.9 GB set aside after the reloads with the newer one, 12.2 with the older (which had gone round twelve places first).
+
+It works from Windows 10 version 2004 on; an older Windows keeps the manager it has. The other choices and their licences:
+`docs/reference/research/2027-01-02-allocators/`. Asking for less is the real mend, and goes on by itself.
