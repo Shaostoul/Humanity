@@ -11,6 +11,7 @@ fn candle(at: i64, price: f64) -> Candle {
 }
 
 /// Only so many coins are followed at once, and one that nobody looked at for the days goes with everything kept of it.
+/// Red with its candles left behind.
 #[test]
 fn a_coin_nobody_looks_at_goes_with_all_that_is_kept_of_it() {
     let db = Storage::open_temp("coin-prices-goes");
@@ -33,7 +34,7 @@ fn a_coin_nobody_looks_at_goes_with_all_that_is_kept_of_it() {
 }
 
 /// A reading goes on where the last one ended: its candle is written over, its stretch is one row with the one before, and
-/// what the reading does not say stays.
+/// what the reading does not say stays. Red with a second row for a stretch that goes on.
 #[test]
 fn a_reading_goes_on_where_the_last_one_ended() {
     let db = Storage::open_temp("coin-prices-on");
@@ -57,7 +58,7 @@ fn a_reading_goes_on_where_the_last_one_ended() {
     assert_eq!((part.candles.len(), part.known[0]), (1, (THEN + 300, THEN + 500)));
 }
 
-/// What SOL was worth is kept once for everybody.
+/// What SOL was worth is kept once for everybody. Red with the worth of an earlier moment given for a later one.
 #[test]
 fn what_sol_was_worth_is_kept_for_every_coin() {
     let db = Storage::open_temp("coin-prices-sol");

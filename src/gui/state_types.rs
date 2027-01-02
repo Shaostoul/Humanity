@@ -1124,6 +1124,8 @@ pub struct RelayAdminStats {
     pub disk_used_pct: Option<u32>,
     pub disk_total_bytes: Option<u64>,
     pub disk_avail_bytes: Option<u64>,
+    /// How much of its memory is taken.
+    pub memory_used_pct: Option<u32>,
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,

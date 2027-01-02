@@ -1138,6 +1138,12 @@ pub(crate) fn on_frame(
             }
         }
         // What was past its room's time is gone from the server: off the screen too.
+        // A room was busier than anybody can read: how many lines there were beside those that came (relay, room_pace.rs).
+        Some("room_more") => {
+            let text = |k: &str| val.get(k).and_then(|v| v.as_str()).unwrap_or_default();
+            let count = val.get("count").and_then(|v| v.as_u64()).unwrap_or(0);
+            crate::gui::pages::chat::room_history::mark_more(gs, text("channel"), count);
+        }
         Some("messages_expired") => crate::gui::pages::chat::keep_time::take_off(&mut gs.chat.chat_messages, &gs.chat.chat_channels, &gs.chat.chat_pins, &val),
         Some("pins_sync") => {
             // Replace the channel's pin list.

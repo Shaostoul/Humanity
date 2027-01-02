@@ -60,6 +60,7 @@ fn what_is_left_of_buying_and_selling_at_once_is_no_price() {
 }
 
 /// In a first sale the SOL lies in the sale's own account, and the sale counts coins and SOL that are not there.
+/// Red with what the sale counts taken for what lies in it.
 #[test]
 fn a_first_sale_holds_its_sol_itself() {
     let sale = Place { itself: true, more: (4.0, 6.0), ..pool() };
@@ -85,7 +86,7 @@ fn what_cannot_be_read_is_not_called_no_trade() {
     assert_eq!(said(&number, &pool()), Said::NotRead, "an amount that is no text");
 }
 
-/// The list goes from the newest to the oldest, is read the other way round, and never in part.
+/// The list goes from the newest to the oldest, is read the other way round, and never in part. Red with it read as it came.
 #[test]
 fn a_list_is_read_from_the_oldest_on_or_for_its_newest_alone() {
     let line = |signature: &str, at: i64, err: Value| json!({ "signature": signature, "blockTime": at, "err": err, "slot": at });
@@ -103,6 +104,7 @@ fn a_list_is_read_from_the_oldest_on_or_for_its_newest_alone() {
 }
 
 /// Trades become candles, a pause leaves none, and what was read hangs together: a series the charts take.
+/// Red with a candle's highest price left at its first.
 #[test]
 fn trades_become_candles_the_chart_takes() {
     let mut series = Series { step: KEPT_STEP, ..Series::default() };

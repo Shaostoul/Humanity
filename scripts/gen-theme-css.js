@@ -208,7 +208,7 @@ function buildCss(tokens) {
   v('inspect-box');
   v('inspect-collision');
   lines.push('');
-  lines.push('  /* The lines of a chart, in their order (web/shared/named-lines.js). */');
+  lines.push('  /* The lines of a chart, in their order (web/shared/candle-chart.css). */');
   for (let n = 1; n <= 8; n++) v('chart-' + n);
   lines.push('');
   lines.push('  /* Emoji pictures (docs/design/emoji.md): the faint light outline round each one, so');

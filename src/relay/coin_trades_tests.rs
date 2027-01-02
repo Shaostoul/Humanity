@@ -175,7 +175,8 @@ async fn a_full_server_says_so() {
     assert_eq!((why("Another"), why(COIN)), (json!("full"), json!("reading")));
 }
 
-/// The answer holds what was asked for: that stretch, in that step or one that fits what there is.
+/// The answer holds what was asked for: that stretch, in that step or one that fits what there is. Red with the whole time
+/// answered whatever stretch was asked for.
 #[tokio::test]
 async fn the_answer_holds_the_stretch_that_was_asked_for() {
     let mut b = Bench::new("coin-prices-stretch", THEN).await;
@@ -218,6 +219,7 @@ async fn the_time_before_has_no_holes_and_fits() {
 }
 
 /// A coin somebody looks at is read once a minute, any other four times an hour, and never more than is allowed in a day.
+/// Red with a thousand questions more than that.
 #[tokio::test]
 async fn no_more_is_asked_than_the_data_file_allows() {
     let coin = |looked_at: i64, asked_at: i64| Followed { coin: "c".into(), trading: String::new(), looked_at, asked_at, newest: None, read_to: None, past_from: None };

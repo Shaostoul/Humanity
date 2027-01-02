@@ -2411,7 +2411,8 @@ pub async fn handle_game_join(
     from: (&str, crate::relay::flood::Tier),
 ) {
     let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
-    let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
+    let visitor = crate::relay::visitors::is_one(state, my_key);
+    let player_name = if visitor { crate::relay::visitors::name_of(state, my_key).await } else { crate::relay::handlers::names::in_the_game(state, my_key, character).await };
 
     // ── Game-world ban gate (v0.474) ──
     // Playing on the shared world is a PRIVILEGE; a game ban blocks the spawn
@@ -2536,6 +2537,7 @@ pub async fn handle_game_join(
             obj.insert("name".to_string(), serde_json::json!(player_name));
             // Their short id, for whoever may know their name (names_shown.rs).
             obj.insert("is".to_string(), serde_json::json!(humanity_protocol::did::WhoIs::of(my_key)));
+            crate::relay::visitors::mark(obj, visitor);
             if let Some(l) = &look {
                 obj.insert("appearance".to_string(), l.to_json());
             }
@@ -2619,6 +2621,7 @@ pub async fn handle_game_join(
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
+        "visitor": crate::relay::visitors::welcome_field(state, my_key), // they are a visitor here, and who runs this server (2027-01-01)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "loans": super::lending::welcome_field(state, &world, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
         "lying": super::lying::welcome_field(state, &world, my_key), // what people put down there, for whoever wants it (2026-12-23)

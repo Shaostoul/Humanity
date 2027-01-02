@@ -200,7 +200,7 @@
   --inspect-box: #f5bd1f;
   --inspect-collision: rgba(56, 219, 219, 0.85);
 
-  /* The lines of a chart, in their order (web/shared/named-lines.js). */
+  /* The lines of a chart, in their order (web/shared/candle-chart.css). */
   --chart-1: #338ced;
   --chart-2: #e76624;
   --chart-3: #00a888;

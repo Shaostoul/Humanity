@@ -67,10 +67,12 @@ fn the_registry_holds_together() {
     let r = registry();
     assert!(r.actions.len() >= 20, "the registry has its actions");
     let cats: HashSet<&str> = r.categories.iter().map(|c| c.id.as_str()).collect();
+    // All of them at once: told one at a time, each costs a run of its own (2027-01-01).
+    let misnamed: Vec<&str> = r.actions.iter().filter(|a| !a.id.starts_with(&format!("{}.", a.category))).map(|a| a.id.as_str()).collect();
+    assert!(misnamed.is_empty(), "not named for their category: {misnamed:?}");
     let mut ids = HashSet::new();
     for a in &r.actions {
         assert!(ids.insert(a.id.as_str()), "{} is listed twice", a.id);
-        assert!(a.id.starts_with(&format!("{}.", a.category)), "{} is named for its category {}", a.id, a.category);
         assert!(cats.contains(a.category.as_str()), "{} is in an unknown category {}", a.id, a.category);
         assert!(r.roles.contains_key(&a.role), "{} asks for an unknown role {}", a.id, a.role);
         assert!(DANGER_LEVELS.contains(&a.danger.as_str()), "{} has an unknown danger {}", a.id, a.danger);

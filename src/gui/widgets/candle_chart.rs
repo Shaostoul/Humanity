@@ -358,7 +358,7 @@ fn plot(ui: &mut Ui, theme: &Theme, id: &str, look: &mut Look, chart: &Chart, s:
     let moment_at = |x: f32| from + f64::from(((x - left) / (right - left)).clamp(0.0, 1.0)) * (to - from);
 
     // A focus of its own for the arrow keys; the drag is its own unless a finger goes up or down, which is the page's.
-    let response = ui.interact(area, ui.id().with((id, "candles")), Sense::click_and_drag());
+    let response = ui.interact(area, ui.scope_id().with((id, "candles")), Sense::click_and_drag());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, chart.label));
     handle(ui, look, &response, view, whole, least, s.step, &moment_at);
     if !ui.is_rect_visible(rect) {

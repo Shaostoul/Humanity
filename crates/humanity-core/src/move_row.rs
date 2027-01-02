@@ -16,6 +16,9 @@
 //! rows
 //! ```
 //!
+//! With 255 for the first byte ([`CROWDED_OUT_S`]) no rows follow, but the numbers (varints) of players who are near, and no longer among the
+//! nearest whom this reader is sent: they are not drawn until the next row about them, and who they are is not said again then.
+//!
 //! A ROW, numbers low byte first:
 //!
 //! ```text
@@ -60,6 +63,8 @@ const UP: (f64, u32) = (256.0, 18);
 const TICKS: f64 = 5_000.0;
 /// Steps a second of how long until the next row.
 const PACE_STEPS: f32 = 50.0;
+/// What stands for a pace before the numbers of those who were crowded out. (No pace is as slow: `others_every_s` is 4 at most.)
+pub const CROWDED_OUT_S: f32 = 255.0 / PACE_STEPS;
 /// Steps of a full turn in a facing.
 const FACING: f32 = 512.0;
 /// Degrees a step of how far up somebody looks, and the step that is level.
@@ -132,12 +137,7 @@ impl MoveRow {
         let mut out = Vec::with_capacity(18);
         let at = if self.timestamp.is_finite() { (self.timestamp * TICKS).round() as i64 as u16 } else { 0 };
         out.extend(at.to_le_bytes());
-        let mut head = self.player_id << 3 | u64::from(speed > 0) | u64::from(climb != 0) << 1 | u64::from(!more.is_empty()) << 2;
-        while head >= 0x80 {
-            out.push(head as u8 | 0x80);
-            head >>= 7;
-        }
-        out.push(head as u8);
+        put_varint(&mut out, self.player_id << 3 | u64::from(speed > 0) | u64::from(climb != 0) << 1 | u64::from(!more.is_empty()) << 2);
         let [x, y, z] = self.position;
         let place = steps(x, ACROSS) | steps(z, along(round_m)) << ACROSS.1 | steps(y, UP) << (2 * ACROSS.1);
         out.extend(&place.to_le_bytes()[..7]);
@@ -157,6 +157,29 @@ impl MoveRow {
         }
         out
     }
+}
+
+/// Seven bits a byte, low ones first, the last with its top bit clear.
+pub fn put_varint(out: &mut Vec<u8>, mut v: u64) {
+    while v >= 0x80 {
+        out.push(v as u8 | 0x80);
+        v >>= 7;
+    }
+    out.push(v as u8);
+}
+
+/// Who a message says was crowded out.
+pub fn crowded_out(message: &[u8]) -> Vec<u64> {
+    let mut rest = Bytes(message);
+    if rest.u8() != Some(KIND) || rest.take(4).is_none() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    while let Some((every, ids)) = rest.section() {
+        let mut ids = Bytes(if every == u8::MAX { ids } else { &[] });
+        out.extend(std::iter::from_fn(|| ids.varint()));
+    }
+    out
 }
 
 /// True when two packed rows of one person say the same but for the time.
@@ -196,9 +219,8 @@ impl Reader {
             return out;
         }
         let Some(round_m) = rest.take(4).and_then(|b| b.try_into().ok()).map(f32::from_le_bytes) else { return out };
-        while let Some((every, len)) = rest.u8().zip(rest.u16()) {
-            let Some(rows) = rest.take(usize::from(len)) else { break };
-            let mut rows = Bytes(rows);
+        while let Some((every, rows)) = rest.section() {
+            let mut rows = Bytes(if every == u8::MAX { &[] } else { rows });
             while !rows.0.is_empty() {
                 let Some(row) = self.row(&mut rows, me, along(Some(round_m))) else { return out };
                 out.push((row, f32::from(every) / PACE_STEPS));
@@ -258,7 +280,12 @@ impl<'a> Bytes<'a> {
     fn u16(&mut self) -> Option<u16> {
         self.take(2).map(|b| u16::from_le_bytes([b[0], b[1]]))
     }
-    /// Seven bits a byte, low ones first, the last with its top bit clear.
+    /// The next pace and the bytes of its rows.
+    fn section(&mut self) -> Option<(u8, &'a [u8])> {
+        let (every, len) = self.u8().zip(self.u16())?;
+        Some((every, self.take(usize::from(len))?))
+    }
+    /// As [`put_varint`] writes it.
     fn varint(&mut self) -> Option<u64> {
         let mut v = 0u64;
         for i in 0..9 {
