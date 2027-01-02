@@ -287,9 +287,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
             });
             ui.separator();
-            // Tab strip: Directory (signed catalog) | Classifieds (free-form).
+            // Tab strip: Directory (signed catalog) | Classifieds (free-form) | Real products. On a phone it takes a second
+            // line: a row wider than the page made everything under it as wide.
             let mut tab = with_state(|ps| ps.tab);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 for (which, label, hint) in [
                     (MarketTab::Directory, t("market.tab_directory"), "market.tab_directory_hint"),
                     (MarketTab::Classifieds, t("market.tab_classifieds"), "market.tab_classifieds_hint"),
