@@ -14249,7 +14249,7 @@ said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderat
 `a_home_asked_for_and_refused_is_said_in_the_world`.
 
 
-## BUG-NEW-2: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
+## BUG-974: a setting changed on the website jumped back at a later sign-in (FIXED 2027-01-01, found 2027-01-01)
 
 - **What a person saw:** with two devices on one account, a theme, a color or the text size chosen on the Settings page was the old
   one again after the chat had been opened, and the phone took the computer's text size and speaker.
@@ -14263,7 +14263,7 @@ said in the world, once (`engine/save_slot.rs` `take_answer`). Tests: `a_moderat
 - **Checked:** `scripts/tests/sync-sealed-web.test.js`, two devices, both open at once, a line that breaks; each seen red.
 
 
-## BUG-NEW: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
+## BUG-973: The website's Settings chose a microphone, a camera, a speaker and a loudness that no call used (FIXED 2027-01-01)
 
 **Seen:** while Settings > Sound got its dial: Settings on the website kept the microphone, the camera, the speaker, "Input Gain" and "Output
 Volume" among its own settings, and nothing else on the website read any of the five. A call takes the microphone and the camera kept as
@@ -14280,7 +14280,7 @@ that slider did nothing either; it goes the same way now.
 Test: `scripts/tests/call-sound-web.test.js`, measured with a steady tone in a real browser.
 
 
-## BUG-NEW-3: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
+## BUG-975: Nobody could get into the command center, nor open the trunk's access door (fixed 2027-01-01)
 
 **Seen:** by the operator, standing in home 1's living room: "there's the room in the screenshots in the house that I can't get into. This door I'm looking at doesn't open."
 
