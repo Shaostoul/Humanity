@@ -347,7 +347,7 @@ bus = "sfx"
 tags = ["combat", "melee", "impact"]
 
 # How a hit feels (2026-12-23, data/combat/hit_feel.ron says when each is heard); these four and the two
-# above are made by scripts/make-hit-sounds.js.
+# above are made by scripts/make-sounds.js.
 [sfx.body_hit]
 path = "audio/sfx/body_hit.wav"
 volume = 0.7
@@ -387,6 +387,27 @@ falloff_min = 3.0
 falloff_max = 30.0
 bus = "sfx"
 tags = ["creature", "movement"]
+
+# A hen's two voices, low and now and then (data/livestock/bodies.ron says which animal has which; made by scripts/make-sounds.js)
+[sfx.hen_cluck]
+path = "audio/sfx/hen_cluck.wav"
+volume = 0.22
+loop = false
+spatial = true
+falloff_min = 1.5
+falloff_max = 16.0
+bus = "ambient"
+tags = ["creature", "voice"]
+
+[sfx.hen_croon]
+path = "audio/sfx/hen_croon.wav"
+volume = 0.16
+loop = false
+spatial = true
+falloff_min = 1.5
+falloff_max = 12.0
+bus = "ambient"
+tags = ["creature", "voice"]
 
 [sfx.bow_draw]
 path = "audio/sfx/bow_draw.ogg"

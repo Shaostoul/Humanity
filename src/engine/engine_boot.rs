@@ -621,6 +621,7 @@ impl EngineState {
             death_packs: Default::default(),
             giving: Default::default(),
             home_signs: Default::default(),
+            animals: Default::default(),
             door_signs: Default::default(),
             shown_homes: Default::default(),
             set_out: Default::default(),

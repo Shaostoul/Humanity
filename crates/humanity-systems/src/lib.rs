@@ -205,6 +205,7 @@ pub mod sealing;
 /// Which farm animals may share a house or a field (2026-12-22).
 pub mod animal_sharing;
 /// The ring's herds as counts: their grass, their walk, what they give (2026-12-22).
+pub mod ship_flock;
 pub mod ship_herds;
 /// How each kind of life is kept in the gene vault, and what it needs to live again (2026-12-22).
 pub mod gene_vault;

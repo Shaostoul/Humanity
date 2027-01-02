@@ -7170,7 +7170,7 @@ your reach or your body, and a mark at the edge of the screen shows where it cam
 and the steps of something heavy that is after you. Theme > Movement > Camera shake: 0 to 100%; Reduce
 motion turns the movement off. Every sound has a mark or words beside it. Data: `data/combat/hit_feel.ron`,
 `data/characters/gestures.ron`; code: `crates/humanity-systems/src/hit_feel.rs`, `src/engine/hit_feel.rs`,
-`crates/humanity-animation/src/gesture.rs`; sounds: `scripts/make-hit-sounds.js`.
+`crates/humanity-animation/src/gesture.rs`; sounds: `scripts/make-sounds.js`.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
@@ -7549,7 +7549,11 @@ row in a room of the home or by one of its machines (`at`): since 2026-12-22 the
 hens, in its coop's run (the file's goats and sheep need the old acre's fields). They wander on per-animal
 lissajous graze paths. Walk-up `[E]` collects the regrown product (egg/milk/wool)
 volume-gated into the pack, grants farming XP + a `harvest_<creature>` quest event.
-Placeholder block bodies sized from real species mass.
+Hens, sheep, goats and cows have real bodies (2027-01-01): models of ours with bones from `data/livestock/bodies.ron`, feet that stay where
+they are set down, pecking, grazing and looking round; any other species is plain boxes of its real weight. The ring's
+herds stand on their block of the pasture, the same for everybody (docs/design/ship-animals.md, rung 4).
+- Bodies: `crates/humanity-animation/src/animals.rs` (the pose), `src/engine/animals.rs` (drawing), `crates/humanity-systems/src/ship_flock.rs` (the flock),
+  `scripts/blender/models/animal_*.py`; tests `animals_tests.rs` (both), `ship_flock_tests.rs`
 - Native: `crates/humanity-systems/src/livestock.rs` (registry, spawn list, collect, LivestockSystem),
   `crates/humanity-core/src/ecs/components.rs` (`Creature`, `Harvestable`), lib.rs walk-up + collect bridges + render pass
 - Data: `data/creatures.csv`, `data/entities/livestock.ron`, `wool_0` in `data/items.csv`

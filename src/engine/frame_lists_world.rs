@@ -134,8 +134,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         &mut f.celestial_transparent,
     );
 
-    // ── Livestock render (v0.751, ladder rung 7) ── placeholder
-    // block bodies until real models: body + head + 4 legs from
+    // ── Livestock render (v0.751, ladder rung 7) ── block bodies for the
+    // kinds without a model (engine/animals.rs draws the others): body + head + 4 legs from
     // one lazy unit box, sized from the species' mass, tinted per
     // livestock.ron. Head sits at rotation * +Z to match the
     // graze amble's facing convention.
@@ -161,7 +161,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             )>()
             .iter()
             // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs).
-            .filter(|(.., raider)| raider.is_none())
+            .filter(|(_, c, .., raider)| raider.is_none() && !state.animals.has(&c.def_id))
             .map(|(e, c, tf, dead, _)| {
                 (tf.position, tf.rotation, c.body_side, crate::engine::hit_feel::body(state, e, c.body_side, c.tint, dead.map(|d| d.since)))
             })

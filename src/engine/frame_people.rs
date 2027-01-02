@@ -28,6 +28,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // scene list AFTER the station shift below, as `planet_ghost` does (rung 2a).
     f.people_render_space = Vec::new();
     let bodies_drawn = !showroom && crate::engine::animation::draw_people(state, &mut f.all_objects, &mut f.people_render_space, &mut f.transparent_objects, &mut f.overlay_objects, showroom, dt);
+    if !showroom {
+        crate::engine::animals::draw(state, &mut f.all_objects, dt);
+    }
     // Each door's swing this frame, for the door hand's "is it opening" (rung 2b).
     crate::engine::interact::note_doors(state);
     if !showroom && !bodies_drawn {

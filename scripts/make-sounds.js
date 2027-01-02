@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// THE SOUNDS OF A HIT, MADE HERE (2026-12-23; docs/design/alien-invasions.md section 14). Nobody recorded
+// THE SOUNDS MADE HERE: of a hit (2026-12-23; docs/design/alien-invasions.md section 14) and a hen's voice
+// (2027-01-02; docs/design/ship-animals.md, rung 4). Nobody recorded
 // them and nothing is downloaded: each is worked out from the numbers below, so they are ours to give
 // away (CC0, assets/audio/LICENSE.md).
 //
-//   node scripts/make-hit-sounds.js           write assets/audio/sfx/<name>.wav
-//   node scripts/make-hit-sounds.js --check   say whether the files are what this script makes
+//   node scripts/make-sounds.js           write assets/audio/sfx/<name>.wav
+//   node scripts/make-sounds.js --check   say whether the files are what this script makes
 //
 // After a change also run `just loudness`: how loud each sound is, is measured from the files.
 //
@@ -15,13 +16,27 @@
 //   noise  low and high are what is let through, in Hz; rise is how long it takes to begin
 //   ring   the pitches it rings at, in Hz
 //   sweep  noise whose pitch rises to a peak and falls again: something moving fast through the air
+//   voice  a throat and what it sounds in: pitch in Hz along its length, mouth the pitches it favours as [Hz, width, loud],
+//          breath how much air is heard, flutter how deep and flutters how many times a second it trembles; lasts, and
+//          rise and fall as shares of that
 // All: at = when it starts, loud = how loud beside the others.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const RATE = 44100;
+const HEN = { kind: 'voice', mouth: [[760, 240, 1], [1480, 340, 0.42], [2650, 600, 0.10]], breath: 0.10, flutter: 0.15, flutters: 31, rise: 0.12, fall: 0.6 };
 const SOUNDS = {
+  // A hen about her day: three short low notes, the last a little longer.
+  hen_cluck: { seconds: 0.62, parts: [
+    { ...HEN, at: 0, lasts: 0.075, pitch: [390, 430, 300], loud: 0.65 },
+    { ...HEN, at: 0.20, lasts: 0.070, pitch: [380, 410, 290], loud: 0.5 },
+    { ...HEN, at: 0.41, lasts: 0.110, pitch: [380, 440, 270], loud: 1.0 },
+  ] },
+  // A hen content, to herself: one long low note that trembles and sinks.
+  hen_croon: { seconds: 1.0, parts: [
+    { ...HEN, at: 0, lasts: 0.92, pitch: [265, 315, 300, 235], breath: 0.16, flutter: 0.6, flutters: 18, rise: 0.25, fall: 0.5, loud: 1.0 },
+  ] },
   // A blow on you: felt more than heard, low and close.
   body_hit: { seconds: 0.42, parts: [
     { kind: 'thump', at: 0, from: 105, to: 48, fade: 0.085, loud: 1.0 },
@@ -122,6 +137,21 @@ function part(p, out, noise) {
       const up = Math.sin(Math.PI * x);
       const end = x < 0.5 ? p.from : p.to;
       v = filter(noise(), end + (p.peak - end) * up, p.width) * up * up * (x < 1 ? 1 : 0);
+    } else if (p.kind === 'voice') {
+      const x = t / p.lasts;
+      if (x < 1) {
+        const k = x * (p.pitch.length - 1), n = Math.min(p.pitch.length - 2, Math.floor(k));
+        const hz = p.pitch[n] + (p.pitch[n + 1] - p.pitch[n]) * (k - n);
+        turn += hz / RATE;
+        // Every overtone of the throat as loud as the mouth lets it out.
+        for (let h = 1; h * hz < 5000; h++) {
+          const out = p.mouth.reduce((sum, [at, width, loud]) => sum + loud / (1 + ((h * hz - at) / width) ** 2), 0);
+          v += Math.sin(2 * Math.PI * h * turn) * out / Math.sqrt(h);
+        }
+        v += filter(noise(), p.mouth[0][0], 0.8) * p.breath * 4;
+        const ease = (s) => { const c = Math.min(1, Math.max(0, s)); return c * c * (3 - 2 * c); };
+        v *= ease(x / p.rise) * ease((1 - x) / p.fall) * (1 - p.flutter * (0.5 - 0.5 * Math.cos(2 * Math.PI * p.flutters * t)));
+      }
     } else throw new Error(`no such part: ${p.kind}`);
     alone.push(v);
   }
@@ -157,7 +187,7 @@ if (require.main === module) {
     const data = make(name);
     if (check) {
       const same = fs.existsSync(file) && fs.readFileSync(file).equals(data);
-      if (!same) { wrong++; console.error(`${name}.wav is not what this script makes: run node scripts/make-hit-sounds.js`); }
+      if (!same) { wrong++; console.error(`${name}.wav is not what this script makes: run node scripts/make-sounds.js`); }
     } else {
       fs.writeFileSync(file, data);
       console.log(`${name}.wav  ${(data.length / 1024).toFixed(0)} KB, ${SOUNDS[name].seconds} s`);

@@ -1,0 +1,137 @@
+// THE ANIMALS' BODIES: which model each kind has, its bones, and how it walks, pecks or grazes. An animal with no row
+// here is drawn as plain boxes of its weight. Save this file while the game runs and they move by the new numbers.
+//
+// A model is any .glb that stands square on its feet; it needs no bones of its own. Each of its corners follows the
+// bones it is near. All in metres as the animal stands: x to its left, y up, z to its front; 0, 0, 0 is on the ground
+// between its feet.
+//
+//   far_model  the same animal in far fewer triangles, for a flock's far side; None: the model itself
+//   bones   (id, of, from, to, reach): `of` is the bone it hangs on (none: the trunk), `from` the joint it turns
+//           about, `reach` how far round it the flesh is its own
+//   legs    (hip, knee, ankle, toe, reach, beat, bends): `reach` of the thigh, the shank and the foot; `beat` when in
+//           a stride this foot is set down, 0 to 1; `bends` the knee forward (1) or back (-1)
+//   stride_m   how far it comes with one stride of all its legs; `ground_share` how much of it a foot is down;
+//   lift_m     how high a foot is lifted; `bob_m` and `sway_deg` how much the trunk goes up and down and side to side
+//   holds_head 1: its head stays where it is while the trunk walks on, then is thrust forward, as a bird's
+//   low     the bones that bend to bring its mouth to the ground, degrees, how far it crouches for it, and how long it
+//           stays down and up, seconds
+//   look    the bones that turn when it looks round, degrees at the most
+//   scratch one foot scrapes the ground before it pecks there: how far, how high it comes back, how many strokes (least, most),
+//           the seconds of one, and how low its head is meanwhile, 0 to 1. Left out: it does not
+//   voice   what one hears of it: rows of data/sounds.toml, and the seconds from one call of an animal to its next, least and
+//           most. Quiet while it pecks and at night, and never two within a few seconds. Left out: no sound
+//   rests   how it settles at night: how far it sinks, and the bones that bend for it, degrees. Left out: it stands
+//
+// Used by: crates/humanity-animation/src/animals.rs (the movement) and src/engine/animals.rs (who is drawn)
+// Models: scripts/blender/models/animal_*.py
+(
+    bodies: [
+        (
+            creature: "chicken",
+            model: "assets/models/machines/animal_hen/animal_hen.glb",
+            far_model: Some("assets/models/machines/animal_hen_far/animal_hen_far.glb"),
+            bones: [
+                (id: "trunk", of: None, from: (0.0, 0.205, 0.0), to: (0.0, 0.255, -0.125), reach: 0.085),
+                (id: "breast", of: Some("trunk"), from: (0.0, 0.215, 0.0), to: (0.0, 0.235, 0.075), reach: 0.075),
+                (id: "neck", of: Some("trunk"), from: (0.0, 0.270, 0.085), to: (0.0, 0.335, 0.125), reach: 0.032),
+                (id: "head", of: Some("neck"), from: (0.0, 0.355, 0.137), to: (0.0, 0.375, 0.190), reach: 0.026),
+                (id: "tail", of: Some("trunk"), from: (0.0, 0.270, -0.125), to: (0.0, 0.335, -0.220), reach: 0.045),
+            ],
+            legs: [
+                (hip: (0.046, 0.180, 0.008), knee: (0.047, 0.106, -0.024), ankle: (0.047, 0.014, 0.004), toe: (0.047, 0.005, 0.058), reach: (0.026, 0.010, 0.020), beat: 0.0, bends: -1.0),
+                (hip: (-0.046, 0.180, 0.008), knee: (-0.047, 0.106, -0.024), ankle: (-0.047, 0.014, 0.004), toe: (-0.047, 0.005, 0.058), reach: (0.026, 0.010, 0.020), beat: 0.5, bends: -1.0),
+            ],
+            stride_m: 0.20,
+            ground_share: 0.60,
+            lift_m: 0.030,
+            bob_m: 0.004,
+            sway_deg: 3.0,
+            holds_head: 1.0,
+            low: (bones: [("trunk", 49.0), ("neck", 65.0)], sinks_m: 0.028, down_s: (0.5, 2.2), up_s: (1.0, 5.0)),
+            look: [("neck", 24.0), ("head", 46.0)],
+            scratch: Some((reach_m: 0.052, lift_m: 0.024, strokes: (2, 4), stroke_s: 0.34, low: 0.35)),
+            rests: Some((sinks_m: 0.078, bones: [("neck", -26.0), ("head", 24.0), ("tail", 10.0)])),
+            voice: Some((calls: ["hen_cluck", "hen_croon", "hen_cluck"], every_s: (25.0, 75.0))),
+        ),
+        (
+            creature: "sheep",
+            model: "assets/models/machines/animal_sheep/animal_sheep.glb",
+            far_model: Some("assets/models/machines/animal_sheep_far/animal_sheep_far.glb"),
+            bones: [
+                (id: "trunk", of: None, from: (0.0, 0.540, -0.300), to: (0.0, 0.540, 0.240), reach: 0.230),
+                (id: "low_neck", of: Some("trunk"), from: (0.0, 0.520, 0.300), to: (0.0, 0.660, 0.420), reach: 0.130),
+                (id: "neck", of: Some("low_neck"), from: (0.0, 0.680, 0.430), to: (0.0, 0.810, 0.520), reach: 0.090),
+                (id: "head", of: Some("neck"), from: (0.0, 0.850, 0.535), to: (0.0, 0.750, 0.735), reach: 0.060),
+                (id: "tail", of: Some("trunk"), from: (0.0, 0.600, -0.500), to: (0.0, 0.440, -0.545), reach: 0.035),
+            ],
+            legs: [
+                (hip: (0.122, 0.500, 0.300), knee: (0.119, 0.300, 0.308), ankle: (0.116, 0.085, 0.296), toe: (0.116, 0.015, 0.335), reach: (0.060, 0.028, 0.030), beat: 0.25, bends: 1.0),
+                (hip: (-0.122, 0.500, 0.300), knee: (-0.119, 0.300, 0.308), ankle: (-0.116, 0.085, 0.296), toe: (-0.116, 0.015, 0.335), reach: (0.060, 0.028, 0.030), beat: 0.75, bends: 1.0),
+                (hip: (0.120, 0.520, -0.270), knee: (0.119, 0.320, -0.378), ankle: (0.118, 0.085, -0.352), toe: (0.118, 0.015, -0.315), reach: (0.090, 0.028, 0.030), beat: 0.0, bends: -1.0),
+                (hip: (-0.120, 0.520, -0.270), knee: (-0.119, 0.320, -0.378), ankle: (-0.118, 0.085, -0.352), toe: (-0.118, 0.015, -0.315), reach: (0.090, 0.028, 0.030), beat: 0.5, bends: -1.0),
+            ],
+            stride_m: 0.50,
+            ground_share: 0.64,
+            lift_m: 0.055,
+            bob_m: 0.006,
+            sway_deg: 1.2,
+            holds_head: 0.0,
+            low: (bones: [("trunk", 8.0), ("low_neck", 70.0), ("neck", 10.0), ("head", -30.0)], sinks_m: 0.0, down_s: (18.0, 70.0), up_s: (2.0, 7.0)),
+            look: [("low_neck", 14.0), ("neck", 18.0), ("head", 20.0)],
+        ),
+        (
+            creature: "goat",
+            model: "assets/models/machines/animal_goat/animal_goat.glb",
+            far_model: Some("assets/models/machines/animal_goat_far/animal_goat_far.glb"),
+            bones: [
+                (id: "trunk", of: None, from: (0.0, 0.560, -0.290), to: (0.0, 0.560, 0.230), reach: 0.200),
+                (id: "low_neck", of: Some("trunk"), from: (0.0, 0.610, 0.330), to: (0.0, 0.780, 0.430), reach: 0.110),
+                (id: "neck", of: Some("low_neck"), from: (0.0, 0.800, 0.440), to: (0.0, 0.920, 0.500), reach: 0.072),
+                (id: "head", of: Some("neck"), from: (0.0, 0.962, 0.520), to: (0.0, 0.838, 0.735), reach: 0.060),
+                (id: "horns", of: Some("head"), from: (0.0, 1.040, 0.520), to: (0.0, 1.150, 0.390), reach: 0.060),
+                (id: "beard", of: Some("head"), from: (0.0, 0.830, 0.655), to: (0.0, 0.730, 0.650), reach: 0.030),
+                (id: "tail", of: Some("trunk"), from: (0.0, 0.680, -0.420), to: (0.0, 0.770, -0.480), reach: 0.035),
+            ],
+            legs: [
+                (hip: (0.098, 0.520, 0.280), knee: (0.096, 0.350, 0.290), ankle: (0.094, 0.085, 0.286), toe: (0.094, 0.015, 0.320), reach: (0.055, 0.026, 0.028), beat: 0.25, bends: 1.0),
+                (hip: (-0.098, 0.520, 0.280), knee: (-0.096, 0.350, 0.290), ankle: (-0.094, 0.085, 0.286), toe: (-0.094, 0.015, 0.320), reach: (0.055, 0.026, 0.028), beat: 0.75, bends: 1.0),
+                (hip: (0.098, 0.540, -0.270), knee: (0.096, 0.345, -0.376), ankle: (0.094, 0.085, -0.352), toe: (0.094, 0.015, -0.315), reach: (0.085, 0.026, 0.028), beat: 0.0, bends: -1.0),
+                (hip: (-0.098, 0.540, -0.270), knee: (-0.096, 0.345, -0.376), ankle: (-0.094, 0.085, -0.352), toe: (-0.094, 0.015, -0.315), reach: (0.085, 0.026, 0.028), beat: 0.5, bends: -1.0),
+            ],
+            stride_m: 0.56,
+            ground_share: 0.62,
+            lift_m: 0.070,
+            bob_m: 0.008,
+            sway_deg: 1.4,
+            holds_head: 0.0,
+            low: (bones: [("trunk", 9.0), ("low_neck", 84.0), ("neck", 18.0), ("head", -44.0)], sinks_m: 0.0, down_s: (14.0, 50.0), up_s: (2.0, 9.0)),
+            look: [("low_neck", 16.0), ("neck", 22.0), ("head", 24.0)],
+        ),
+        (
+            creature: "cow",
+            model: "assets/models/machines/animal_cow/animal_cow.glb",
+            far_model: Some("assets/models/machines/animal_cow_far/animal_cow_far.glb"),
+            bones: [
+                (id: "trunk", of: None, from: (0.0, 0.960, -0.600), to: (0.0, 0.960, 0.420), reach: 0.360),
+                (id: "low_neck", of: Some("trunk"), from: (0.0, 1.060, 0.600), to: (0.0, 1.230, 0.840), reach: 0.200),
+                (id: "neck", of: Some("low_neck"), from: (0.0, 1.260, 0.880), to: (0.0, 1.380, 1.000), reach: 0.140),
+                (id: "head", of: Some("neck"), from: (0.0, 1.420, 1.030), to: (0.0, 1.085, 1.390), reach: 0.110),
+                (id: "tail", of: Some("trunk"), from: (0.0, 1.200, -0.860), to: (0.0, 0.620, -0.890), reach: 0.050),
+            ],
+            legs: [
+                (hip: (0.182, 0.980, 0.500), knee: (0.1696, 0.600, 0.530), ankle: (0.155, 0.155, 0.515), toe: (0.155, 0.030, 0.590), reach: (0.120, 0.055, 0.058), beat: 0.25, bends: 1.0),
+                (hip: (-0.182, 0.980, 0.500), knee: (-0.1696, 0.600, 0.530), ankle: (-0.155, 0.155, 0.515), toe: (-0.155, 0.030, 0.590), reach: (0.120, 0.055, 0.058), beat: 0.75, bends: 1.0),
+                (hip: (0.18, 0.980, -0.570), knee: (0.1734, 0.615, -0.752), ankle: (0.165, 0.155, -0.705), toe: (0.165, 0.030, -0.630), reach: (0.155, 0.055, 0.058), beat: 0.0, bends: -1.0),
+                (hip: (-0.18, 0.980, -0.570), knee: (-0.1734, 0.615, -0.752), ankle: (-0.165, 0.155, -0.705), toe: (-0.165, 0.030, -0.630), reach: (0.155, 0.055, 0.058), beat: 0.5, bends: -1.0),
+            ],
+            stride_m: 0.95,
+            ground_share: 0.66,
+            lift_m: 0.090,
+            bob_m: 0.012,
+            sway_deg: 1.0,
+            holds_head: 0.0,
+            low: (bones: [("trunk", 7.0), ("low_neck", 82.0), ("head", -36.0)], sinks_m: 0.0, down_s: (25.0, 90.0), up_s: (3.0, 12.0)),
+            look: [("low_neck", 12.0), ("neck", 16.0), ("head", 18.0)],
+        ),
+    ],
+)
